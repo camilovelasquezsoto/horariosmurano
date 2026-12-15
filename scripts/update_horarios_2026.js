@@ -105,6 +105,7 @@ async function run() {
             ALTER TABLE categories ADD COLUMN IF NOT EXISTS trainer_name VARCHAR(255);
             ALTER TABLE categories ADD COLUMN IF NOT EXISTS image_url VARCHAR(500);
             ALTER TABLE categories ADD COLUMN IF NOT EXISTS trainer_image_url VARCHAR(500);
+            ALTER TABLE trainings ADD COLUMN IF NOT EXISTS end_time TIME;
             ALTER TABLE trainings ALTER COLUMN end_time DROP NOT NULL;
         `);
 
