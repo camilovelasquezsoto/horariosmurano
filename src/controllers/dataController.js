@@ -7,11 +7,16 @@
 
 const pool = require('../config/db');
 
+function setPublicCache(res) {
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+}
+
 // --- GIMNASIOS ---
 
 exports.getAllGyms = async (req, res) => {
     try {
         const result = await pool.query('SELECT * FROM gyms ORDER BY name ASC');
+        setPublicCache(res);
         res.json(result.rows);
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -52,6 +57,7 @@ exports.deleteGym = async (req, res) => {
 exports.getAllCategories = async (req, res) => {
     try {
         const result = await pool.query('SELECT * FROM categories ORDER BY name ASC');
+        setPublicCache(res);
         res.json(result.rows);
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -102,6 +108,7 @@ exports.getAllTrainers = async (req, res) => {
             ORDER BY trainer_name, trainer_image_url DESC NULLS LAST
         `;
         const result = await pool.query(query);
+        setPublicCache(res);
         res.json(result.rows);
     } catch (err) {
         res.status(500).json({ error: err.message });

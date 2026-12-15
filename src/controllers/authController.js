@@ -8,6 +8,7 @@
 
 const bcrypt = require('bcryptjs');
 const pool = require('../config/db');
+const { signToken } = require('../middleware/auth');
 
 /**
  * Registra un nuevo usuario.
@@ -49,10 +50,14 @@ exports.login = async (req, res) => {
             return res.status(401).json({ error: 'Contraseña incorrecta' });
         }
 
+        const user = result.rows[0];
+        const token = signToken({ user_id: user.id, role: user.role, email: user.email });
+
         res.json({ 
-            user_id: result.rows[0].id, 
-            role: result.rows[0].role, 
-            email: result.rows[0].email 
+            user_id: user.id, 
+            role: user.role, 
+            email: user.email,
+            token
         });
     } catch (err) {
         console.error('Error en login:', err.message);

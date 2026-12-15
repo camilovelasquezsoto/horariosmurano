@@ -8,10 +8,11 @@
 const express = require('express');
 const router = express.Router();
 
-// Importación de controladores
+// Importación de controladores y middleware de autenticación
 const authController = require('../controllers/authController');
 const dataController = require('../controllers/dataController');
 const trainingController = require('../controllers/trainingController');
+const { requireAuth, requireAdmin } = require('../middleware/auth');
 // const financeController = require('../controllers/financeController'); // Pausado temporalmente
 // const multer = require('multer');
 // const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
@@ -26,30 +27,30 @@ router.post('/login', authController.login);
  * --- RUTAS DE GIMNASIOS ---
  */
 router.get('/gyms', dataController.getAllGyms);
-router.post('/gyms', dataController.createGym);
-router.put('/gyms/:id', dataController.updateGym);
-router.delete('/gyms/:id', dataController.deleteGym);
+router.post('/gyms', requireAdmin, dataController.createGym);
+router.put('/gyms/:id', requireAdmin, dataController.updateGym);
+router.delete('/gyms/:id', requireAdmin, dataController.deleteGym);
 
 /**
  * --- RUTAS DE CATEGORÍAS ---
  */
 router.get('/categories', dataController.getAllCategories);
-router.post('/categories', dataController.createCategory);
-router.put('/categories/:id', dataController.updateCategory);
-router.delete('/categories/:id', dataController.deleteCategory);
+router.post('/categories', requireAdmin, dataController.createCategory);
+router.put('/categories/:id', requireAdmin, dataController.updateCategory);
+router.delete('/categories/:id', requireAdmin, dataController.deleteCategory);
 
 /**
  * --- RUTAS DE ENTRENADORES ---
  */
 router.get('/trainers', dataController.getAllTrainers);
-router.delete('/trainers/:name', dataController.unlinkTrainer);
+router.delete('/trainers/:name', requireAdmin, dataController.unlinkTrainer);
 
 /**
  * --- RUTAS DE ENTRENAMIENTOS (HORARIOS) ---
  */
 router.get('/trainings/all', trainingController.getAllTrainings);
-router.post('/trainings', trainingController.createTraining);
-router.delete('/trainings/:id', trainingController.deleteTraining);
+router.post('/trainings', requireAdmin, trainingController.createTraining);
+router.delete('/trainings/:id', requireAdmin, trainingController.deleteTraining);
 router.get('/trainings/by-gym/:id', trainingController.getTrainingsByGym);
 router.get('/trainings/by-cat/:id', trainingController.getTrainingsByCategory);
 router.get('/trainings/by-trainer/:name', trainingController.getTrainingsByTrainer);
@@ -57,8 +58,9 @@ router.get('/trainings/by-trainer/:name', trainingController.getTrainingsByTrain
 /**
  * --- RUTAS DE FAVORITOS ---
  */
-router.post('/toggle-favorite', trainingController.toggleFavorite);
-router.get('/favorites/:user_id', trainingController.getFavoritesByUser);
+router.post('/toggle-favorite', requireAuth, trainingController.toggleFavorite);
+router.post('/favorites/category', requireAuth, trainingController.saveCategoryFavorites);
+router.get('/favorites/:user_id', requireAuth, trainingController.getFavoritesByUser);
 
 /*
  * --- RUTAS DE FINANZAS Y PAGOS (COMENTADAS TEMPORALMENTE PARA ESTA ETAPA) ---

@@ -9,8 +9,33 @@
   to = "/.netlify/functions/api/:splat"
   status = 200
 
-# Redireccionamos cualquier otra ruta no encontrada al index.html para soportar SPA (opcional pero recomendado)
+# Compatibilidad automática de imágenes comprimidas WebP con rutas .png almacenadas en BD
 [[redirects]]
-  from = "/*"
-  to = "/index.html"
+  from = "/fotos_categorias/:file.png"
+  to = "/fotos_categorias/:file.webp"
   status = 200
+
+[[redirects]]
+  from = "/fotos_gym/:file.png"
+  to = "/fotos_gym/:file.webp"
+  status = 200
+
+[[redirects]]
+  from = "/profesores/:file.png"
+  to = "/profesores/:file.webp"
+  status = 200
+
+[[headers]]
+  for = "/fotos_categorias/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000, immutable"
+
+[[headers]]
+  for = "/fotos_gym/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000, immutable"
+
+[[headers]]
+  for = "/profesores/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000, immutable"
