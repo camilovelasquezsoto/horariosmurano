@@ -349,14 +349,10 @@ async function renderList(type) {
             </div>`;
         }).join('');
 
-        // Animación escalonada de entrada
+        // Animación escalonada de entrada (sin bloquear visibilidad si no hay animación)
         requestAnimationFrame(() => {
             document.querySelectorAll('#list-container .card').forEach((card, i) => {
-                card.style.opacity = '0';
-                card.style.animation = 'none';
-                setTimeout(() => {
-                    card.style.animation = `slideUp 0.4s cubic-bezier(0.16,1,0.3,1) ${Math.min(i, 8) * 0.045}s both`;
-                }, 16);
+                card.style.animation = `slideUp 0.35s cubic-bezier(0.16,1,0.3,1) ${Math.min(i, 8) * 0.04}s both`;
             });
         });
     } catch (e) {
