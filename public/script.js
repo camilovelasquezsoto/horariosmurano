@@ -399,7 +399,7 @@ function renderGymComplex(gyms) {
     <div class="complex-card" id="complex-card">
         <div class="complex-photo">
             <img src="${sharedImage}"
-                 onerror="this.style.background='linear-gradient(135deg,#111,#1a1a1a)'"
+                 onerror="this.style.background='linear-gradient(135deg,#080d20,#18213f)'"
                  alt="Centro Deportivo Austral" loading="lazy">
             <div class="complex-photo-overlay">
                 <div>
@@ -1056,8 +1056,7 @@ function renderProtocols(protocolId) {
     document.getElementById('global-map-wrapper')?.classList.add('hidden');
 
     document.querySelectorAll('.nav-bar button').forEach(b => b.classList.remove('active'));
-    const activeNavBtn = document.querySelector(`.nav-bar button[onclick*="renderProtocols"]`);
-    if (activeNavBtn) activeNavBtn.classList.add('active');
+    document.querySelectorAll('.mob-nav-btn').forEach(b => b.classList.remove('active'));
 
     const protocols = typeof CLUB_PROTOCOLS !== 'undefined' ? CLUB_PROTOCOLS : [];
     if (protocolId) activeProtocolId = protocolId;
@@ -1112,9 +1111,10 @@ function renderProtocols(protocolId) {
                     <h2>🛡️ Protocolos del Club</h2>
                     <p>Documentos oficiales de convivencia, seguridad y resguardo para deportistas, cuerpos técnicos, apoderados y familias de Murano Puerto Montt.</p>
                 </div>
-                <button onclick="window.print()" style="border-color:var(--accent); color:var(--accent);">
-                    🖨️ Imprimir / PDF
-                </button>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <button onclick="renderList('gym')">← Volver a Horarios</button>
+                    <button class="primary" onclick="window.print()">🖨️ Imprimir / PDF</button>
+                </div>
             </div>
 
             <div class="protocol-tabs">
