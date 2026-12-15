@@ -6,14 +6,20 @@ if (!process.env.DATABASE_URL) {
   console.warn("ADVERTENCIA: La variable DATABASE_URL no está configurada aún.");
 }
 
+const dbUrl = process.env.DATABASE_URL || "";
+const isLocalDb = /@(localhost|127\.0\.0\.1)(:|\/|$)/i.test(dbUrl) || /sslmode=disable/i.test(dbUrl);
+const useSsl = process.env.DB_SSL === 'true'
+  ? true
+  : process.env.DB_SSL === 'false'
+    ? false
+    : !isLocalDb;
+
 console.log("Iniciando pool de conexión...");
 
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL || "",
-  ssl: {
-    rejectUnauthorized: false // Indispensable para Supabase
-  },
-  connectionTimeoutMillis: 10000, 
+  connectionString: dbUrl,
+  ssl: useSsl ? { rejectUnauthorized: false } : false,
+  connectionTimeoutMillis: 10000,
 });
 
 // 2. Manejo de errores en el pool global

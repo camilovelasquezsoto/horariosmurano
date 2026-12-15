@@ -2625,7 +2625,9 @@ exports.getArchiveStats = async (req, res) => {
             total_athletes: parseInt(totalAthletes.rows[0].count, 10),
             periods: periodsRes.rows,
             health_status: 'OPTIMAL',
-            storage_engine: 'PostgreSQL Supabase (Cloud)'
+            storage_engine: (process.env.DATABASE_URL || '').includes('supabase')
+                ? 'PostgreSQL Supabase (Cloud)'
+                : 'PostgreSQL (VPS Propio)'
         });
     } catch (err) {
         console.error('Error al obtener estadísticas de archivo:', err);

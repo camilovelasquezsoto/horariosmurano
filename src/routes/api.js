@@ -12,9 +12,9 @@ const router = express.Router();
 const authController = require('../controllers/authController');
 const dataController = require('../controllers/dataController');
 const trainingController = require('../controllers/trainingController');
-const financeController = require('../controllers/financeController');
-const multer = require('multer');
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
+// const financeController = require('../controllers/financeController'); // Pausado temporalmente
+// const multer = require('multer');
+// const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
 /**
  * --- RUTAS DE AUTENTICACIÓN ---
@@ -47,6 +47,7 @@ router.delete('/trainers/:name', dataController.unlinkTrainer);
 /**
  * --- RUTAS DE ENTRENAMIENTOS (HORARIOS) ---
  */
+router.get('/trainings/all', trainingController.getAllTrainings);
 router.post('/trainings', trainingController.createTraining);
 router.delete('/trainings/:id', trainingController.deleteTraining);
 router.get('/trainings/by-gym/:id', trainingController.getTrainingsByGym);
@@ -59,9 +60,9 @@ router.get('/trainings/by-trainer/:name', trainingController.getTrainingsByTrain
 router.post('/toggle-favorite', trainingController.toggleFavorite);
 router.get('/favorites/:user_id', trainingController.getFavoritesByUser);
 
-/**
- * --- RUTAS DE FINANZAS Y PAGOS ---
- */
+/*
+ * --- RUTAS DE FINANZAS Y PAGOS (COMENTADAS TEMPORALMENTE PARA ESTA ETAPA) ---
+ *
 router.get('/finance/athletes', financeController.getAthletes);
 router.post('/finance/athletes', financeController.createAthlete);
 router.post('/finance/athletes/adjust-categories', financeController.adjustU11AndMiniCategories);
@@ -105,5 +106,6 @@ router.delete('/finance/expenses/:id', financeController.deleteExpense);
 router.post('/finance/athletes/import-bayes', financeController.importBayesData);
 router.post('/finance/bayes/import', financeController.importBayesData);
 router.post('/finance/athletes/sync-excel', financeController.syncAthletesExcel);
+*/
 
 module.exports = router;

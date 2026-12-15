@@ -44,7 +44,7 @@ const healthCheck = async (req, res) => {
     } catch (err) {
         res.status(500).json({
             status: 'ERROR',
-            message: 'Servidor OK, pero falló la conexión a Supabase',
+            message: 'Servidor OK, pero falló la conexión a PostgreSQL',
             error: err.message
         });
     }
@@ -72,14 +72,20 @@ app.use((err, req, res, next) => {
 });
 
 /**
- * EXPORTACIÓN
- * - Para desarrollo local: app.listen
- * - Para producción (Serverless): module.exports.handler
+ * EXPORTACIÓN Y ARRANQUE
+ * - En servidor tradicional (Oracle VPS / local / PM2): inicia app.listen aunque NODE_ENV=production
+ * - En Serverless (Netlify / Vercel / AWS Lambda): exporta el handler sin abrir puerto
  */
-if (process.env.NODE_ENV !== 'production') {
+const isServerless = Boolean(
+    process.env.NETLIFY ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME ||
+    process.env.VERCEL
+);
+
+if (!isServerless && require.main === module) {
     const PORT = process.env.PORT || 3000;
-    app.listen(PORT, () => {
-        console.log(`🚀 Servidor corriendo localmente en http://localhost:${PORT}`);
+    app.listen(PORT, '0.0.0.0', () => {
+        console.log(`🚀 Servidor corriendo en http://0.0.0.0:${PORT}`);
     });
 }
 

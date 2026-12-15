@@ -5,13 +5,52 @@
 const API_BASE_URL = '/api';
 
 const days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
-const timeSlots = ["17:30", "19:00", "20:30", "22:00"];
+const baseTimeSlots = ["16:00", "17:30", "19:00", "20:30"];
 const timeMap = {
+    "16:00": "16:00–17:30",
+    "16:30": "16:30–17:30",
     "17:30": "17:30–19:00",
+    "18:00": "18:00–19:00",
     "19:00": "19:00–20:30",
     "20:30": "20:30–22:00",
     "22:00": "22:00–23:30"
 };
+
+// Caché en memoria para navegación instantánea entre pestañas
+const apiCache = new Map();
+
+async function cachedFetch(path) {
+    if (apiCache.has(path)) {
+        return apiCache.get(path);
+    }
+    const res = await fetch(`${API_BASE_URL}${path}`);
+    if (!res.ok) {
+        throw new Error(`Error ${res.status}: Problema con la base de datos.`);
+    }
+    const data = await res.json();
+    apiCache.set(path, data);
+    return data;
+}
+
+function invalidateScheduleCache() {
+    apiCache.clear();
+}
+
+/** Mapea horarios específicos (ej. Minivoley 16:30 o 18:00) al bloque principal de la grilla */
+function mapStartTimeToGridSlot(startTime) {
+    const t = String(startTime || '').slice(0, 5);
+    if (t === '16:30') return '16:00';
+    if (t === '18:00') return '17:30';
+    return t;
+}
+
+/** Formatea el rango horario exacto de un entrenamiento */
+function formatExactTimeRange(startTime, endTime) {
+    const start = String(startTime || '').slice(0, 5);
+    const end = endTime ? String(endTime).slice(0, 5) : '';
+    if (start && end) return `${start}–${end}`;
+    return timeMap[start] || start;
+}
 
 // Imágenes por defecto cuando no hay foto
 const DEFAULT_IMAGE          = '/logomurano.png';                                    // fallback global
@@ -21,18 +60,32 @@ const DEFAULT_IMAGE_TRAINER  = '/profesores/fotopredeterminadaprofe.png';       
 
 // Descripciones y rangos de edad por categoría
 const CATEGORY_DESCRIPTIONS = {
-    'Tc varones':  'Técnica Competitiva · 18+ años',
-    'Tc damas':    'Técnica Competitiva · 18+ años',
-    'U18 DAMAS':   'Sub 18 · Nacidas 2008 – 2010',
-    'U18 VARONES': 'Sub 18 · Nacidos 2008 – 2010',
-    'U16 A DAMAS': 'Sub 16 · Nacidas 2010 – 2012',
-    'U16 B DAMAS': 'Sub 16 · Nacidas 2010 – 2012',
-    'U16 VARONES': 'Sub 16 · Nacidos 2010 – 2012',
-    'U14 DAMAS':   'Sub 14 · Nacidas 2012 – 2014',
-    'U14 B DAMAS': 'Sub 14 · Nacidas 2012 – 2014',
-    'U14 VARONES': 'Sub 14 · Nacidos 2012 – 2014',
-    'U12 DAMAS':   'Sub 12 · Nacidas 2014 – 2016',
-    'Mini Voley':  'Mini Voley · Nacidos 2016 en adelante'
+    'Minivoley':    'Mini Voley · Iniciación formativa',
+    'Mini Voley':   'Mini Voley · Iniciación formativa',
+    'U12 G1 Damas': 'Sub 12 Grupo 1 · Damas',
+    'U12 G2 Damas': 'Sub 12 Grupo 2 · Damas',
+    'U12 DAMAS':    'Sub 12 · Damas',
+    'U14 G1 Damas': 'Sub 14 Grupo 1 · Damas',
+    'U14 G2 Damas': 'Sub 14 Grupo 2 · Damas',
+    'U14 DAMAS':    'Sub 14 · Damas',
+    'U14 B DAMAS':  'Sub 14 Grupo 2 · Damas',
+    'U14 Varones':  'Sub 14 · Varones',
+    'U14 VARONES':  'Sub 14 · Varones',
+    'U16 G1 Damas': 'Sub 16 Grupo 1 · Damas',
+    'U16 G2 Damas': 'Sub 16 Grupo 2 · Damas',
+    'U16 A DAMAS':  'Sub 16 Grupo 1 · Damas',
+    'U16 B DAMAS':  'Sub 16 Grupo 2 · Damas',
+    'U16 Varones':  'Sub 16 · Varones',
+    'U16 VARONES':  'Sub 16 · Varones',
+    'U18 Damas':    'Sub 18 · Damas',
+    'U18 DAMAS':    'Sub 18 · Damas',
+    'U18 Varones':  'Sub 18 · Varones',
+    'U18 VARONES':  'Sub 18 · Varones',
+    'TC Damas':     'Todo Competidor · Damas',
+    'Tc damas':     'Todo Competidor · Damas',
+    'TC Varones':   'Todo Competidor · Varones',
+    'Tc varones':   'Todo Competidor · Varones',
+    'Master Damas': 'Categoría Máster · Damas'
 };
 
 /** Simplifica "Cancha 1 - Centro Deportivo" → "Cancha 1" */
@@ -43,39 +96,75 @@ function simplifyGymName(name) {
 /** Badge de género/tipo para tarjetas de categoría */
 function getCategoryBadge(name) {
     const n = (name || '').toUpperCase();
-    if (n.includes('MINI'))            return '<span class="cat-badge badge-mini">🏐 Mini Voley</span>';
-    if (n.startsWith('TC') && n.includes('DAMA'))  return '<span class="cat-badge badge-damas">🏆 TC · Damas</span>';
-    if (n.startsWith('TC') && n.includes('VARON')) return '<span class="cat-badge badge-varones">🏆 TC · Varones</span>';
-    if (n.includes('DAMA'))            return '<span class="cat-badge badge-damas">♀ Damas</span>';
-    if (n.includes('VARON'))           return '<span class="cat-badge badge-varones">♂ Varones</span>';
+    if (n.includes('MINI'))                         return '<span class="cat-badge badge-mini">🏐 Mini Voley</span>';
+    if (n.includes('MASTER'))                       return '<span class="cat-badge badge-master">⭐ Máster · Damas</span>';
+    if (n.startsWith('TC') && n.includes('DAMA'))   return '<span class="cat-badge badge-damas">🏆 TC · Damas</span>';
+    if (n.startsWith('TC') && n.includes('VARON'))  return '<span class="cat-badge badge-varones">🏆 TC · Varones</span>';
+    if (n.includes('DAMA'))                         return '<span class="cat-badge badge-damas">♀ Damas</span>';
+    if (n.includes('VARON'))                        return '<span class="cat-badge badge-varones">♂ Varones</span>';
     return '';
 }
 
-/** Detecta género para atributo data-gender */
+/** Detecta género/grupo para atributo data-gender */
 function getCategoryGender(name) {
     const n = (name || '').toUpperCase();
-    if (n.includes('MINI'))  return 'mini';
-    if (n.includes('DAMA'))  return 'damas';
-    if (n.includes('VARON')) return 'varones';
+    if (n.includes('MINI'))   return 'mini';
+    if (n.includes('MASTER')) return 'master';
+    if (n.includes('DAMA'))   return 'damas';
+    if (n.includes('VARON'))  return 'varones';
     return 'all';
+}
+
+let activeCategoryGenderFilter = 'all';
+let activeListSearchQuery = '';
+
+/** Aplica filtro combinado de género + búsqueda en tarjetas */
+function applyCategoryCardFilters() {
+    const q = activeListSearchQuery.trim().toLowerCase();
+    document.querySelectorAll('.card[data-gender]').forEach(card => {
+        const g = card.dataset.gender || 'all';
+        const matchGender = activeCategoryGenderFilter === 'all'
+            || g === activeCategoryGenderFilter
+            || (activeCategoryGenderFilter === 'damas' && g === 'master');
+        const text = (card.dataset.search || '').toLowerCase();
+        const matchSearch = !q || text.includes(q);
+        card.style.display = (matchGender && matchSearch) ? '' : 'none';
+    });
 }
 
 /** Filtra tarjetas de categoría por género */
 function filterCategories(gender, btn) {
     document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    document.querySelectorAll('.card[data-gender]').forEach(card => {
-        card.style.display = (gender === 'all' || card.dataset.gender === gender) ? '' : 'none';
-    });
+    if (btn) btn.classList.add('active');
+    activeCategoryGenderFilter = gender;
+    applyCategoryCardFilters();
 }
 
-/** Clase CSS de color según género del evento */
+/** Filtra tarjetas de categoría o profesores por texto */
+function filterCardsByText(query) {
+    activeListSearchQuery = query || '';
+    applyCategoryCardFilters();
+}
+
+/** Clase CSS de color según género/tipo del evento */
 function getEventGenderClass(categoryName) {
     const n = (categoryName || '').toUpperCase();
-    if (n.includes('MINI'))  return 'ev-mini';
-    if (n.includes('DAMA'))  return 'ev-damas';
-    if (n.includes('VARON')) return 'ev-varones';
+    if (n.includes('MINI'))   return 'ev-mini';
+    if (n.includes('MASTER')) return 'ev-master';
+    if (n.startsWith('TC'))   return 'ev-tc';
+    if (n.includes('DAMA'))   return 'ev-damas';
+    if (n.includes('VARON'))  return 'ev-varones';
     return '';
+}
+
+function getFullWeekPillClass(categoryName) {
+    const n = (categoryName || '').toUpperCase();
+    if (n.includes('MINI'))   return 'fw-pill-mini';
+    if (n.includes('MASTER')) return 'fw-pill-master';
+    if (n.startsWith('TC'))   return 'fw-pill-tc';
+    if (n.includes('DAMA'))   return 'fw-pill-damas';
+    if (n.includes('VARON'))  return 'fw-pill-varones';
+    return 'fw-pill-tc';
 }
 
 /** Marca el botón activo en el nav inferior móvil */
@@ -155,25 +244,28 @@ function renderSkeletons(count = 4) {
 
 async function renderList(type) {
     showView('main-view');
-    renderSkeletons();
-    
-    const url = type === 'gym' ? '/gyms' : type === 'cat' ? '/categories' : '/trainers';
-    
-    try {
-        const res = await fetch(`${API_BASE_URL}${url}`);
-        
-        if (!res.ok) {
-            throw new Error(`Error ${res.status}: Problema con la base de datos.`);
-        }
+    activeCategoryGenderFilter = 'all';
+    activeListSearchQuery = '';
+    if (!apiCache.has(type === 'gym' ? '/gyms' : type === 'cat' ? '/categories' : '/trainers')) {
+        renderSkeletons();
+    }
 
-        const data = await res.json();
+    const url = type === 'gym' ? '/gyms' : type === 'cat' ? '/categories' : '/trainers';
+
+    try {
+        const data = await cachedFetch(url);
         const container = document.getElementById('list-container');
-        
+
         if (!data || data.length === 0) {
             container.innerHTML = `<p style="grid-column:1/-1; text-align:center; color:var(--text-dim); padding:40px;">No hay datos cargados.</p>`;
             document.getElementById('global-map-container').classList.add('hidden');
             return;
         }
+
+        // Estado activo en nav superior
+        document.querySelectorAll('.nav-bar button').forEach(b => b.classList.remove('active'));
+        const activeNavBtn = document.querySelector(`.nav-bar button[onclick*="'${type}'"]`);
+        if (activeNavBtn) activeNavBtn.classList.add('active');
 
         // Renderizado especial para el complejo de canchas
         if (type === 'gym') {
@@ -182,39 +274,30 @@ async function renderList(type) {
             return;
         }
 
-        // Lógica del Mapa Global
-        const mapWrapper = document.getElementById('global-map-wrapper');
-        const mapContainer = document.getElementById('global-map-container');
-        if (type === 'gym' && data.length > 0 && data[0].address) {
-            window.currentMapUrl = buildMapUrl(data[0].address);
-            if (window.currentMapUrl) {
-                mapWrapper.classList.remove('hidden');
-                mapContainer.classList.add('hidden');
-                mapContainer.innerHTML = '';
-                const btnMap = document.getElementById('toggle-map-btn');
-                if (btnMap) {
-                    btnMap.textContent = '🗺️ Ver Mapa del Complejo';
-                    btnMap.style.borderColor = 'var(--accent)';
-                    btnMap.style.color = 'var(--accent)';
-                }
-            } else {
-                mapWrapper.classList.add('hidden');
-            }
-        } else {
-            mapWrapper.classList.add('hidden');
-        }
+        document.getElementById('global-map-wrapper').classList.add('hidden');
 
-        // Barra de filtros solo para categorías
-        const filterBar = type === 'cat' ? `
-        <div class="filter-bar" style="grid-column:1/-1">
-            <span class="filter-label">Filtrar:</span>
-            <button class="filter-btn active" onclick="filterCategories('all', this)">Todos</button>
-            <button class="filter-btn" onclick="filterCategories('damas', this)">♀ Damas</button>
-            <button class="filter-btn" onclick="filterCategories('varones', this)">♂ Varones</button>
-            <button class="filter-btn" onclick="filterCategories('mini', this)">🏐 Mini</button>
-        </div>` : '';
+        // Barra de filtros y búsqueda para categorías y profesores
+        const toolsBar = type === 'cat' ? `
+        <div class="list-tools-bar">
+            <div class="filter-bar" style="padding:0;">
+                <span class="filter-label">Filtrar:</span>
+                <button class="filter-btn active" onclick="filterCategories('all', this)">Todos</button>
+                <button class="filter-btn" onclick="filterCategories('damas', this)">♀ Damas</button>
+                <button class="filter-btn" onclick="filterCategories('varones', this)">♂ Varones</button>
+                <button class="filter-btn" onclick="filterCategories('mini', this)">🏐 Mini</button>
+                <button class="filter-btn" onclick="filterCategories('master', this)">⭐ Máster</button>
+            </div>
+            <div class="list-search-box">
+                <input type="text" class="list-search-input" placeholder="🔍 Buscar categoría o profesor..." oninput="filterCardsByText(this.value)">
+            </div>
+        </div>` : `
+        <div class="list-tools-bar">
+            <div class="list-search-box" style="max-width:380px;">
+                <input type="text" class="list-search-input" placeholder="🔍 Buscar profesor..." oninput="filterCardsByText(this.value)">
+            </div>
+        </div>`;
 
-        container.innerHTML = filterBar + data.map(item => {
+        container.innerHTML = toolsBar + data.map(item => {
             const key    = safeKey(item.id || item.name);
             const rawId  = type === 'trainer' ? item.name : item.id;
             const fallbackImg = type === 'cat' ? DEFAULT_IMAGE_CAT
@@ -227,10 +310,14 @@ async function renderList(type) {
                     : (item.image_url || DEFAULT_IMAGE);
             const badge  = type === 'cat' ? getCategoryBadge(item.name) : '';
             const desc   = type === 'cat' ? (CATEGORY_DESCRIPTIONS[item.name] || '') : '';
+            const coachLine = type === 'cat' && item.trainer_name
+                ? `<div class="card-coach-tag">🏐 ${escapeHtml(item.trainer_name)}</div>`
+                : '';
             const gender = type === 'cat' ? getCategoryGender(item.name) : 'all';
+            const searchMeta = escapeHtml(`${item.name || ''} ${item.trainer_name || ''}`);
 
             return `
-            <div class="card" id="card-wrapper-${key}" data-gender="${gender}">
+            <div class="card" id="card-wrapper-${key}" data-gender="${gender}" data-search="${searchMeta}">
                 <div class="card-inner">
                     <div class="card-info">
                         <div class="img-box">
@@ -238,13 +325,14 @@ async function renderList(type) {
                                  onerror="this.src='${fallbackImg}'"
                                  loading="lazy">
                             <div class="img-overlay">
-                                <span class="img-overlay-name">${item.name}</span>
+                                <span class="img-overlay-name">${escapeHtml(item.name)}</span>
                             </div>
                         </div>
                         <div class="card-text-group">
                             ${badge ? `<div class="cat-badge-wrapper">${badge}</div>` : ''}
-                            <h3 class="card-title-mobile">${item.name}</h3>
+                            <h3 class="card-title-mobile">${escapeHtml(item.name)}</h3>
                             ${desc ? `<p class="cat-description">${desc}</p>` : ''}
+                            ${coachLine}
                             <button class="primary" onclick="toggleSchedule(this, '${type}', '${escQ(String(rawId))}', '${key}')"
                                     style="width:100%; margin-top:12px;">
                                 Ver Horarios
@@ -267,15 +355,10 @@ async function renderList(type) {
                 card.style.opacity = '0';
                 card.style.animation = 'none';
                 setTimeout(() => {
-                    card.style.animation = `slideUp 0.45s cubic-bezier(0.16,1,0.3,1) ${i * 0.055}s both`;
+                    card.style.animation = `slideUp 0.4s cubic-bezier(0.16,1,0.3,1) ${Math.min(i, 8) * 0.045}s both`;
                 }, 16);
             });
         });
-
-        // Estado activo en nav superior
-        document.querySelectorAll('.nav-bar button').forEach(b => b.classList.remove('active'));
-        const activeNavBtn = document.querySelector(`.nav-bar button[onclick*="'${type}'"]`);
-        if (activeNavBtn) activeNavBtn.classList.add('active');
     } catch (e) {
         console.error(e);
         const container = document.getElementById('list-container');
@@ -284,7 +367,7 @@ async function renderList(type) {
             <div style="grid-column:1/-1; text-align:center; padding:40px;">
                 <p style="color:var(--accent); font-weight:bold;">⚠️ Error de conexión</p>
                 <p style="color:var(--text-dim); margin-top:10px;">${e.message}</p>
-                <button onclick="renderList('${type}')" style="margin-top:20px;">Reintentar</button>
+                <button onclick="invalidateScheduleCache(); renderList('${type}')" style="margin-top:20px;">Reintentar</button>
             </div>
         `;
     }
@@ -292,7 +375,7 @@ async function renderList(type) {
 
 /**
  * --- COMPLEJO DE CANCHAS ---
- * Renderiza una sola tarjeta panorámica con foto compartida
+ * Renderiza una tarjeta panorámica con vista semanal completa (3 canchas)
  * y botones individuales por cancha.
  */
 function renderGymComplex(gyms) {
@@ -325,7 +408,7 @@ function renderGymComplex(gyms) {
             <div class="complex-photo-overlay">
                 <div>
                     <h2 class="complex-title">Centro Deportivo Austral</h2>
-                    <p class="complex-subtitle">Puerto Montt &nbsp;·&nbsp; 3 Canchas</p>
+                    <p class="complex-subtitle">Puerto Montt &nbsp;·&nbsp; ${gyms.length} Canchas</p>
                 </div>
                 ${mapUrl ? `
                 <a href="${sharedAddress}" target="_blank" rel="noopener" class="complex-map-btn">
@@ -334,6 +417,15 @@ function renderGymComplex(gyms) {
             </div>
         </div>
         <div class="complex-courts">
+            <button class="court-btn court-btn-all" id="court-btn-all"
+                onclick="toggleFullWeekSchedule(this)">
+                <span class="court-number">📅</span>
+                <div class="court-btn-info">
+                    <span class="court-label">Semana Completa</span>
+                    <span class="court-action">Ver 3 Canchas</span>
+                </div>
+                <span class="court-chevron">›</span>
+            </button>
             ${courtButtons}
         </div>
         <div class="complex-schedule hidden" id="complex-schedule">
@@ -343,18 +435,146 @@ function renderGymComplex(gyms) {
     </div>`;
 }
 
+function resetComplexButtons() {
+    document.querySelectorAll('.court-btn').forEach(b => {
+        b.classList.remove('active');
+        const act = b.querySelector('.court-action');
+        if (act) act.textContent = b.id === 'court-btn-all' ? 'Ver 3 Canchas' : 'Ver Horarios';
+        const chev = b.querySelector('.court-chevron');
+        if (chev) chev.textContent = '›';
+    });
+}
+
+async function toggleFullWeekSchedule(btn) {
+    const schedule = document.getElementById('complex-schedule');
+    const header   = document.getElementById('complex-sched-header');
+    const content  = document.getElementById('complex-sched-content');
+    const isOpen   = btn.classList.contains('active');
+
+    resetComplexButtons();
+    if (isOpen) {
+        schedule.classList.add('hidden');
+        return;
+    }
+
+    btn.querySelector('.court-action').textContent = 'Cargando...';
+
+    try {
+        const trs = await cachedFetch('/trainings/all');
+        header.innerHTML = `
+            <div class="complex-sched-title" style="justify-content:space-between; flex-wrap:wrap; gap:10px;">
+                <span><span class="court-dot"></span> Programación Semanal · Centro Deportivo Austral</span>
+                <div class="filter-bar" style="padding:0;">
+                    <button class="filter-btn active" onclick="filterFullWeekMatrix('all', this)">Todas</button>
+                    <button class="filter-btn" onclick="filterFullWeekMatrix('damas', this)">♀ Damas</button>
+                    <button class="filter-btn" onclick="filterFullWeekMatrix('varones', this)">♂ Varones</button>
+                    <button class="filter-btn" onclick="filterFullWeekMatrix('mini', this)">🏐 Mini</button>
+                    <button class="filter-btn" onclick="filterFullWeekMatrix('master', this)">⭐ Máster</button>
+                </div>
+            </div>`;
+        content.innerHTML = generateFullWeekMatrixHTML(trs);
+        schedule.classList.remove('hidden');
+
+        btn.classList.add('active');
+        btn.querySelector('.court-action').textContent = 'Ocultar';
+        btn.querySelector('.court-chevron').textContent = '∨';
+
+        schedule.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } catch (e) {
+        btn.querySelector('.court-action').textContent = 'Ver 3 Canchas';
+        toast('Error al cargar semana completa');
+    }
+}
+
+function filterFullWeekMatrix(gender, btn) {
+    document.querySelectorAll('#complex-sched-header .filter-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    document.querySelectorAll('.fw-pill[data-gender]').forEach(pill => {
+        const g = pill.dataset.gender;
+        const show = gender === 'all' || g === gender || (gender === 'damas' && g === 'master');
+        pill.style.opacity = show ? '1' : '0.12';
+    });
+}
+
+function generateFullWeekMatrixHTML(trs) {
+    if (!trs || trs.length === 0) {
+        return `<div class="empty-schedule">
+            <span class="empty-icon">🏐</span>
+            <p class="empty-title">Horarios próximamente</p>
+            <p class="empty-sub">No hay entrenamientos registrados aún.</p>
+        </div>`;
+    }
+
+    const slots = [...baseTimeSlots];
+    if (trs.some(t => mapStartTimeToGridSlot(t.start_time) === '22:00')) {
+        slots.push('22:00');
+    }
+
+    const courts = ['Cancha 1', 'Cancha 2', 'Cancha 3'];
+
+    let html = `
+    <div class="fw-legend">
+        <span class="fw-legend-item"><span class="fw-legend-dot" style="background:#f472b6;"></span>Damas</span>
+        <span class="fw-legend-item"><span class="fw-legend-dot" style="background:#60a5fa;"></span>Varones</span>
+        <span class="fw-legend-item"><span class="fw-legend-dot" style="background:#4ade80;"></span>Minivoley</span>
+        <span class="fw-legend-item"><span class="fw-legend-dot" style="background:#ff784e;"></span>Todo Competidor (TC)</span>
+        <span class="fw-legend-item"><span class="fw-legend-dot" style="background:#fbbf24;"></span>Máster</span>
+    </div>
+    <div class="full-week-wrap">
+        <table class="full-week-table">
+            <thead>
+                <tr class="fw-days-row">
+                    <th class="fw-time-col" rowspan="2">Horario</th>
+                    ${days.map(d => `<th colspan="3">${d}</th>`).join('')}
+                </tr>
+                <tr class="fw-courts-row">
+                    ${days.map(() => courts.map(c => `<th>${c}</th>`).join('')).join('')}
+                </tr>
+            </thead>
+            <tbody>`;
+
+    slots.forEach(slot => {
+        html += `<tr><td class="fw-time-col">${timeMap[slot] || slot}</td>`;
+        days.forEach(day => {
+            courts.forEach(court => {
+                const match = trs.find(t =>
+                    t.day_of_week === day &&
+                    mapStartTimeToGridSlot(t.start_time) === slot &&
+                    simplifyGymName(t.gym_name).toLowerCase() === court.toLowerCase()
+                );
+                if (!match) {
+                    html += `<td class="fw-empty-cell"></td>`;
+                } else {
+                    const pillClass = getFullWeekPillClass(match.category_name);
+                    const g = getCategoryGender(match.category_name);
+                    const mappedSlot = mapStartTimeToGridSlot(match.start_time);
+                    const exactTime = String(match.start_time || '').slice(0, 5);
+                    const showExact = exactTime !== mappedSlot || Boolean(match.end_time);
+                    const exactLabel = showExact ? formatExactTimeRange(match.start_time, match.end_time) : '';
+                    const tip = `${match.category_name} · ${match.trainer_name || 'Sin profesor'} (${court})`;
+                    html += `<td>
+                        <div class="fw-pill ${pillClass}" data-gender="${g}" title="${escapeHtml(tip)}">
+                            <span>${escapeHtml(match.category_name)}</span>
+                            ${exactLabel && exactTime !== mappedSlot ? `<span class="fw-pill-time">${exactLabel}</span>` : ''}
+                        </div>
+                    </td>`;
+                }
+            });
+        });
+        html += `</tr>`;
+    });
+
+    html += `</tbody></table></div>`;
+    return html;
+}
+
 async function toggleGymSchedule(btn, gymId, gymName, key) {
     const schedule   = document.getElementById('complex-schedule');
     const header     = document.getElementById('complex-sched-header');
     const content    = document.getElementById('complex-sched-content');
     const isOpen     = btn.classList.contains('active');
 
-    // Desactivar todos los botones
-    document.querySelectorAll('.court-btn').forEach(b => {
-        b.classList.remove('active');
-        b.querySelector('.court-action').textContent = 'Ver Horarios';
-        b.querySelector('.court-chevron').textContent = '›';
-    });
+    resetComplexButtons();
 
     // Si era el mismo abierto, cierra
     if (isOpen) {
@@ -366,8 +586,7 @@ async function toggleGymSchedule(btn, gymId, gymName, key) {
     btn.querySelector('.court-action').textContent = 'Cargando...';
 
     try {
-        const res = await fetch(`${API_BASE_URL}/trainings/by-gym/${gymId}`);
-        const trs = await res.json();
+        const trs = await cachedFetch(`/trainings/by-gym/${gymId}`);
 
         header.innerHTML = `
             <div class="complex-sched-title">
@@ -405,8 +624,7 @@ async function toggleSchedule(btn, type, id, wrapperKey) {
     const url = type === 'gym' ? `/trainings/by-gym/${id}` : type === 'cat' ? `/trainings/by-cat/${id}` : `/trainings/by-trainer/${encodeURIComponent(id)}`;
 
     try {
-        const res = await fetch(`${API_BASE_URL}${url}`);
-        const trs = await res.json();
+        const trs = await cachedFetch(url);
         
         container.innerHTML = generateGridHTML(trs, type);
         container.classList.remove('hidden');
@@ -481,23 +699,39 @@ async function loadAdminPanel() {
 }
 
 async function saveTraining() {
+    const startVal = document.getElementById('t_start').value;
+    const endMap = {
+        '16:00': '17:30',
+        '16:30': '17:30',
+        '17:30': '19:00',
+        '18:00': '19:00',
+        '19:00': '20:30',
+        '20:30': '22:00',
+        '22:00': '23:30'
+    };
     const data = {
         gym_id: document.getElementById('t_gym').value,
         category_id: document.getElementById('t_cat').value,
         day_of_week: document.getElementById('t_day').value,
-        start_time: document.getElementById('t_start').value
+        start_time: startVal,
+        end_time: endMap[startVal] || null
     };
     const res = await fetch(`${API_BASE_URL}/trainings`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify(data)
     });
-    if (res.ok) { toast('✅ Horario creado'); setTimeout(() => location.reload(), 1000); }
+    if (res.ok) {
+        invalidateScheduleCache();
+        toast('✅ Horario creado');
+        setTimeout(() => location.reload(), 800);
+    }
 }
 
 async function deleteTraining(id) {
     if (!confirm("⚠️ ATENCIÓN ADMIN:\n\n¿Estás seguro de que deseas ELIMINAR esta clase de la base de datos?\n\n(Esto la borrará del calendario para todos los usuarios).")) return;
     await fetch(`${API_BASE_URL}/trainings/${id}`, { method: 'DELETE' });
+    invalidateScheduleCache();
     toast('Horario eliminado del sistema');
     setTimeout(() => location.reload(), 800);
 }
@@ -513,7 +747,7 @@ async function saveGym() {
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({ name, address, image_url })
         });
-        if (res.ok) { toast('✅ Cancha guardada'); loadAdminPanel(); }
+        if (res.ok) { invalidateScheduleCache(); toast('✅ Cancha guardada'); loadAdminPanel(); }
         else toast('Error al guardar la cancha');
     } catch (e) { toast('Error de red'); }
 }
@@ -530,7 +764,7 @@ async function saveCat() {
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({ name, trainer_name, image_url, trainer_image_url })
         });
-        if (res.ok) { toast('✅ Categoría guardada'); loadAdminPanel(); }
+        if (res.ok) { invalidateScheduleCache(); toast('✅ Categoría guardada'); loadAdminPanel(); }
         else toast('Error al guardar la categoría');
     } catch (e) { toast('Error de red'); }
 }
@@ -539,6 +773,7 @@ async function deleteTrainer(name) {
     if (!confirm(`¿Desvincular al entrenador "${name}" de todas las categorías?`)) return;
     try {
         await fetch(`${API_BASE_URL}/trainers/${encodeURIComponent(name)}`, { method: 'DELETE' });
+        invalidateScheduleCache();
         toast('Entrenador desvinculado');
         loadAdminPanel();
     } catch (e) { toast('Error al desvincular'); }
@@ -547,6 +782,7 @@ async function deleteTrainer(name) {
 async function deleteData(type, id) {
     if (!confirm('¿Seguro que deseas eliminar?')) return;
     await fetch(`${API_BASE_URL}/${type}/${id}`, { method: 'DELETE' });
+    invalidateScheduleCache();
     loadAdminPanel();
 }
 
@@ -601,12 +837,12 @@ function updateUI() {
     if (user) {
         panel.innerHTML = `
             <span>${user}</span>
-            <button onclick="openFinanceModule()" style="border-color:var(--accent); color:var(--accent); font-weight:700; margin-right:6px;">💰 Finanzas</button>
+            <!-- <button onclick="openFinanceModule()" style="border-color:var(--accent); color:var(--accent); font-weight:700; margin-right:6px;">💰 Finanzas</button> -->
             ${role === 'admin' ? '<button onclick="loadAdminPanel()" class="primary">Admin</button>' : ''}
             <button onclick="logout()">Salir</button>`;
     } else {
         panel.innerHTML = `
-            <button onclick="openFinanceModule()" style="border-color:var(--accent); color:var(--accent); font-weight:700; margin-right:8px;">💰 Finanzas</button>
+            <!-- <button onclick="openFinanceModule()" style="border-color:var(--accent); color:var(--accent); font-weight:700; margin-right:8px;">💰 Finanzas</button> -->
             <button onclick="showView('auth-view')" class="primary">Ingresar</button>`;
     }
 }
@@ -744,6 +980,10 @@ function renderEventCard(t, viewType = 'gym') {
     const isFav       = viewType === 'fav';
     const gymShort    = simplifyGymName(t.gym_name);
     const genderClass = getEventGenderClass(t.category_name);
+    const exactStart  = String(t.start_time || '').slice(0, 5);
+    const mappedSlot  = mapStartTimeToGridSlot(exactStart);
+    const showExactChip = exactStart !== mappedSlot || Boolean(t.end_time);
+    const exactChipText = showExactChip ? formatExactTimeRange(exactStart, t.end_time) : '';
 
     let titulo, subtitulo;
     switch (viewType) {
@@ -766,8 +1006,9 @@ function renderEventCard(t, viewType = 'gym') {
 
     return `
         <div class="event-card ${genderClass}">
-            <div class="ev-title">${titulo}</div>
-            ${subtitulo ? `<div class="ev-trainer">${subtitulo}</div>` : ''}
+            ${exactChipText && exactStart !== mappedSlot ? `<div class="ev-time-chip">🕒 ${exactChipText}</div>` : ''}
+            <div class="ev-title">${escapeHtml(titulo)}</div>
+            ${subtitulo ? `<div class="ev-trainer">${escapeHtml(subtitulo)}</div>` : ''}
             <div class="ev-actions">
                 <button onclick="toggleFav(${t.id})" class="ev-btn${isFav ? ' ev-btn-danger' : ''}" title="${isFav ? 'Quitar de Favoritos' : 'Guardar en Favoritos'}">
                     ${isFav ? '🗑️' : '⭐'}
@@ -787,24 +1028,174 @@ function generateGridHTML(trs, viewType = 'gym') {
         </div>`;
     }
 
+    const slots = [...baseTimeSlots];
+    if (trs.some(t => mapStartTimeToGridSlot(t.start_time) === '22:00')) {
+        slots.push('22:00');
+    }
+
     let html = `<div class="schedule-grid">`;
     html += `<div class="cell header">Hora</div>`;
     days.forEach(d => html += `<div class="cell header">${d.substring(0,3)}</div>`);
 
-    timeSlots.forEach(slot => {
+    slots.forEach(slot => {
         html += `<div class="cell time-label">${timeMap[slot]}</div>`;
         days.forEach(d => {
-            const matches = trs.filter(t => t.day_of_week === d && t.start_time === slot);
+            const matches = trs.filter(t => t.day_of_week === d && mapStartTimeToGridSlot(t.start_time) === slot);
             html += `<div class="cell">${matches.map(t => renderEventCard(t, viewType)).join('')}</div>`;
         });
     });
     return html + `</div>`;
 }
 
+/**
+ * ══════════════════════════════════════════════════════════════════
+ * 🛡️ APARTADO DE PROTOCOLOS DEL CLUB
+ * ══════════════════════════════════════════════════════════════════
+ */
+let activeProtocolId = (typeof CLUB_PROTOCOLS !== 'undefined' && CLUB_PROTOCOLS[0]) ? CLUB_PROTOCOLS[0].id : 'convivencia-conducta';
+let activeProtocolSearch = '';
+
+function renderProtocols(protocolId) {
+    showView('main-view');
+    document.getElementById('global-map-wrapper')?.classList.add('hidden');
+
+    document.querySelectorAll('.nav-bar button').forEach(b => b.classList.remove('active'));
+    const activeNavBtn = document.querySelector(`.nav-bar button[onclick*="renderProtocols"]`);
+    if (activeNavBtn) activeNavBtn.classList.add('active');
+
+    const protocols = typeof CLUB_PROTOCOLS !== 'undefined' ? CLUB_PROTOCOLS : [];
+    if (protocolId) activeProtocolId = protocolId;
+    const current = protocols.find(p => p.id === activeProtocolId) || protocols[0];
+
+    const container = document.getElementById('list-container');
+    if (!current) {
+        container.innerHTML = `<p style="grid-column:1/-1; text-align:center; color:var(--text-dim); padding:40px;">No hay protocolos disponibles.</p>`;
+        return;
+    }
+
+    const tabsHtml = protocols.map(p => `
+        <button class="protocol-tab-btn ${p.id === current.id ? 'active' : ''}" onclick="renderProtocols('${p.id}')">
+            📄 ${escapeHtml(p.shortTitle || p.title)}
+        </button>
+    `).join('');
+
+    const q = activeProtocolSearch.trim().toLowerCase();
+    const filteredSections = current.sections.filter(sec => {
+        if (!q) return true;
+        const haystack = [sec.title, ...(sec.paragraphs || []), ...(sec.bullets || [])].join(' ').toLowerCase();
+        return haystack.includes(q);
+    });
+
+    const tocHtml = current.sections.map(sec => `
+        <button class="protocol-toc-btn" onclick="scrollToProtocolSection('${sec.number}')">
+            ${sec.number}. ${escapeHtml(sec.title)}
+        </button>
+    `).join('');
+
+    const sectionsHtml = filteredSections.length === 0
+        ? `<p style="color:var(--text-dim); text-align:center; padding:30px;">No se encontraron coincidencias para "${escapeHtml(activeProtocolSearch)}".</p>`
+        : filteredSections.map(sec => `
+            <section class="protocol-section-card" id="protocol-sec-${sec.number}">
+                <h4 class="protocol-section-title">
+                    <span class="protocol-sec-num">${sec.number}</span>
+                    <span>${escapeHtml(sec.title)}</span>
+                </h4>
+                ${(sec.paragraphs || []).map(p => `<p>${escapeHtml(p)}</p>`).join('')}
+                ${sec.bullets && sec.bullets.length ? `
+                    <ul>
+                        ${sec.bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}
+                    </ul>
+                ` : ''}
+            </section>
+        `).join('');
+
+    container.innerHTML = `
+        <div class="protocols-wrap">
+            <div class="protocols-hero">
+                <div>
+                    <h2>🛡️ Protocolos del Club</h2>
+                    <p>Documentos oficiales de convivencia, seguridad y resguardo para deportistas, cuerpos técnicos, apoderados y familias de Murano Puerto Montt.</p>
+                </div>
+                <button onclick="window.print()" style="border-color:var(--accent); color:var(--accent);">
+                    🖨️ Imprimir / PDF
+                </button>
+            </div>
+
+            <div class="protocol-tabs">
+                ${tabsHtml}
+                <span class="protocol-future-pill">+ Próximamente más protocolos</span>
+            </div>
+
+            <div class="protocol-doc">
+                <div class="protocol-doc-header">
+                    <div>
+                        <span class="protocol-doc-badge">${escapeHtml(current.badge)}</span>
+                        <h3>${escapeHtml(current.title)}</h3>
+                        <p style="color:var(--text-muted); font-size:0.88rem; margin-top:6px;">${escapeHtml(current.summary)}</p>
+                    </div>
+                    <div class="protocol-tools">
+                        <div class="list-search-box" style="min-width:240px;">
+                            <input type="text" class="list-search-input" value="${escapeHtml(activeProtocolSearch)}"
+                                placeholder="🔍 Buscar dentro del protocolo..."
+                                oninput="filterProtocolSections(this.value)">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="protocol-toc">${tocHtml}</div>
+
+                <div class="protocol-sections-grid">
+                    ${sectionsHtml}
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function filterProtocolSections(query) {
+    activeProtocolSearch = query || '';
+    const protocols = typeof CLUB_PROTOCOLS !== 'undefined' ? CLUB_PROTOCOLS : [];
+    const current = protocols.find(p => p.id === activeProtocolId) || protocols[0];
+    if (!current) return;
+    const grid = document.querySelector('.protocol-sections-grid');
+    if (!grid) return;
+
+    const q = activeProtocolSearch.trim().toLowerCase();
+    const filtered = current.sections.filter(sec => {
+        if (!q) return true;
+        const haystack = [sec.title, ...(sec.paragraphs || []), ...(sec.bullets || [])].join(' ').toLowerCase();
+        return haystack.includes(q);
+    });
+
+    grid.innerHTML = filtered.length === 0
+        ? `<p style="color:var(--text-dim); text-align:center; padding:30px;">No se encontraron coincidencias para "${escapeHtml(activeProtocolSearch)}".</p>`
+        : filtered.map(sec => `
+            <section class="protocol-section-card" id="protocol-sec-${sec.number}">
+                <h4 class="protocol-section-title">
+                    <span class="protocol-sec-num">${sec.number}</span>
+                    <span>${escapeHtml(sec.title)}</span>
+                </h4>
+                ${(sec.paragraphs || []).map(p => `<p>${escapeHtml(p)}</p>`).join('')}
+                ${sec.bullets && sec.bullets.length ? `
+                    <ul>
+                        ${sec.bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}
+                    </ul>
+                ` : ''}
+            </section>
+        `).join('');
+}
+
+function scrollToProtocolSection(num) {
+    const el = document.getElementById(`protocol-sec-${num}`);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 async function renderFavorites() {
     const userId = localStorage.getItem('user_id');
     if (!userId) return toast('Inicia sesión primero');
     showView('main-view');
+    document.querySelectorAll('.nav-bar button').forEach(b => b.classList.remove('active'));
+    document.querySelector(`.nav-bar button[onclick*="renderFavorites"]`)?.classList.add('active');
     renderSkeletons(2);
     try {
         const res = await fetch(`${API_BASE_URL}/favorites/${userId}`);
@@ -1320,6 +1711,10 @@ function isFinanceAuthenticated() {
 }
 
 function openFinanceModule() {
+    // Módulo de finanzas pausado temporalmente para esta etapa del proyecto
+    toast('El módulo de Pagos y Cobranzas está pausado temporalmente.');
+    return;
+    /*
     const sysPeriod = getCurrentSystemPeriod();
     currentFinancePeriod = sysPeriod;
     syncFinancePeriodSelect(sysPeriod);
@@ -1329,6 +1724,7 @@ function openFinanceModule() {
     } else {
         openFinanceAuthModal();
     }
+    */
 }
 
 function openFinanceAuthModal() {
@@ -5887,8 +6283,9 @@ async function applyAthletesSync() {
 document.addEventListener('DOMContentLoaded', () => {
     updateUI();
     renderList('gym');
-    initCartolaDropZone();
-    initSyncAthletesDropZone();
+    // Inicialización de finanzas pausada temporalmente:
+    // initCartolaDropZone();
+    // initSyncAthletesDropZone();
 });
 
 // ── ACCESIBILIDAD Y CIERRE DE MODALES (TECLA ESC Y CLICS EXTERNOS) ──
