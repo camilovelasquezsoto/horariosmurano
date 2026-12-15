@@ -1,9 +1,7 @@
 name: Deploy a Oracle Cloud VPS
 
+# Solo ejecución manual desde GitHub Actions (desactivado en push para no fallar mientras sigas en Netlify)
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 jobs:
