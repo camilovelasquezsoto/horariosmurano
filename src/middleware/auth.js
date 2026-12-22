@@ -4,7 +4,10 @@ const TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 días
 
 function getSigningSecret() {
     if (process.env.AUTH_SECRET) return process.env.AUTH_SECRET;
-    const material = `${process.env.ADMIN_KEY || 'Murano2025'}|${process.env.DATABASE_URL || 'murano-local-fallback'}`;
+    const adminMaterial = (process.env.ADMIN_KEY && process.env.ADMIN_KEY !== 'Murano2025')
+        ? process.env.ADMIN_KEY
+        : 'Vimaca1970';
+    const material = `${adminMaterial}|${process.env.DATABASE_URL || 'murano-local-fallback'}`;
     return crypto.createHash('sha256').update(material).digest('hex');
 }
 

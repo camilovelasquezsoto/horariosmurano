@@ -236,9 +236,13 @@ function toast(msg) {
 }
 
 function showView(v) {
-    if (v === 'finance-view' && !isFinanceAuthenticated()) {
-        openFinanceAuthModal();
-        return;
+    if (v === 'finance-view') {
+        const isAdmin = localStorage.getItem('role') === 'admin' && Boolean(localStorage.getItem('auth_token'));
+        if (!isAdmin) {
+            toast('🔒 Acceso exclusivo para administradores');
+            showView('auth-view');
+            return;
+        }
     }
     const views = ['main-view', 'auth-view', 'admin-panel-view', 'finance-view'];
     views.forEach(id => {
@@ -846,47 +850,143 @@ async function deleteData(type, id) {
 }
 
 /**
- * --- AUTENTICACIÓN ---
+ * --- AUTENTICACIÓN DIFERENCIADA (USUARIO VS ADMINISTRADOR) ---
  */
 
+let currentAuthMode = 'login';
+
+function setAuthMode(mode) {
+    currentAuthMode = mode === 'register' ? 'register' : 'login';
+    const loginTab = document.getElementById('auth-tab-login');
+    const regTab = document.getElementById('auth-tab-register');
+    const submitBtn = document.getElementById('auth-submit-btn');
+    const hint = document.getElementById('auth-mode-hint');
+    const passInput = document.getElementById('l_pass');
+
+    if (loginTab) loginTab.classList.toggle('active', currentAuthMode === 'login');
+    if (regTab) regTab.classList.toggle('active', currentAuthMode === 'register');
+    if (submitBtn) submitBtn.textContent = currentAuthMode === 'login' ? 'Ingresar' : 'Crear Usuario';
+    if (passInput) passInput.autocomplete = currentAuthMode === 'login' ? 'current-password' : 'new-password';
+    if (hint) {
+        hint.textContent = currentAuthMode === 'login'
+            ? 'Ingresa con tu correo y contraseña. Si eres administrador, marca la casilla correspondiente.'
+            : 'Crea una cuenta nueva. Si crearás un usuario administrador, marca la casilla e ingresa la clave de administración.';
+    }
+    showAuthError('');
+}
+
+function toggleAdminKeyField() {
+    const check = document.getElementById('is_admin_check');
+    const box = document.getElementById('admin-key-box');
+    const keyInput = document.getElementById('r_key');
+    if (!check || !box) return;
+    if (check.checked) {
+        box.classList.remove('hidden');
+        if (keyInput) keyInput.focus();
+    } else {
+        box.classList.add('hidden');
+        if (keyInput) keyInput.value = '';
+    }
+    showAuthError('');
+}
+
+function showAuthError(msg) {
+    const el = document.getElementById('auth-error-msg');
+    if (!el) return;
+    if (!msg) {
+        el.textContent = '';
+        el.classList.add('hidden');
+    } else {
+        el.textContent = msg;
+        el.classList.remove('hidden');
+    }
+}
+
+function submitAuthForm(e) {
+    if (e) e.preventDefault();
+    if (currentAuthMode === 'register') {
+        register();
+    } else {
+        login();
+    }
+}
+
 async function login() {
-    const email = document.getElementById('l_email').value;
-    const password = document.getElementById('l_pass').value;
-    if (!email || !password) return toast('Completa los datos');
+    const email = (document.getElementById('l_email')?.value || '').trim();
+    const password = document.getElementById('l_pass')?.value || '';
+    const isAdmin = Boolean(document.getElementById('is_admin_check')?.checked);
+    const adminKey = document.getElementById('r_key')?.value || '';
+
+    showAuthError('');
+    if (!email || !password) {
+        showAuthError('Completa tu correo y contraseña.');
+        return toast('Completa los datos');
+    }
+    if (isAdmin && !adminKey) {
+        showAuthError('Ingresa la clave de administración.');
+        return toast('Ingresa la clave de administración');
+    }
 
     try {
         const res = await fetch(`${API_BASE_URL}/login`, {
             method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ email, password })
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password, isAdmin, adminKey })
         });
+        const d = await res.json().catch(() => ({}));
         if (res.ok) {
-            const d = await res.json();
             localStorage.setItem('user_id', d.user_id);
             localStorage.setItem('email', d.email);
             localStorage.setItem('role', d.role);
             if (d.token) localStorage.setItem('auth_token', d.token);
-            toast('¡Hola de nuevo!');
-            setTimeout(() => location.reload(), 800);
-        } else toast('Credenciales inválidas');
-    } catch (e) { toast('Error de red'); }
+            toast(d.role === 'admin' ? '🔓 ¡Bienvenido Administrador!' : '¡Hola de nuevo!');
+            setTimeout(() => location.reload(), 650);
+        } else {
+            const msg = d.error || 'Credenciales inválidas';
+            showAuthError(msg);
+            toast(msg);
+        }
+    } catch (e) {
+        showAuthError('Error de conexión con el servidor.');
+        toast('Error de red');
+    }
 }
 
 async function register() {
-    const email = document.getElementById('l_email').value;
-    const password = document.getElementById('l_pass').value;
-    const adminKey = document.getElementById('r_key').value;
-    if (!email || !password) return toast('Completa los datos');
+    const email = (document.getElementById('l_email')?.value || '').trim();
+    const password = document.getElementById('l_pass')?.value || '';
+    const isAdmin = Boolean(document.getElementById('is_admin_check')?.checked);
+    const adminKey = document.getElementById('r_key')?.value || '';
+
+    showAuthError('');
+    if (!email || !password) {
+        showAuthError('Completa correo y contraseña.');
+        return toast('Completa los datos');
+    }
+    if (isAdmin && !adminKey) {
+        showAuthError('Para crear un administrador debes ingresar la clave de administración.');
+        return toast('Ingresa la clave de administración');
+    }
 
     try {
         const res = await fetch(`${API_BASE_URL}/register`, {
             method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ email, password, adminKey })
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password, isAdmin, adminKey })
         });
-        if (res.ok) toast('Usuario creado. ¡Ingresa!');
-        else toast('Error al registrar');
-    } catch (e) { toast('Error de red'); }
+        const d = await res.json().catch(() => ({}));
+        if (res.ok) {
+            toast(d.role === 'admin' ? '✅ Administrador creado. ¡Ahora ingresa!' : '✅ Usuario creado. ¡Ahora ingresa!');
+            setAuthMode('login');
+        } else {
+            const msg = d.error || 'Error al registrar usuario';
+            showAuthError(msg);
+            toast(msg);
+        }
+    } catch (e) {
+        showAuthError('Error de conexión con el servidor.');
+        toast('Error de red');
+    }
 }
 
 function updateUI() {
@@ -899,17 +999,26 @@ function updateUI() {
     }
     const user = localStorage.getItem('email');
     const role = localStorage.getItem('role');
+    const isAdmin = Boolean(user && token && role === 'admin');
+
     const panel = document.getElementById('auth-panel');
-    if (!panel) return;
-    if (user) {
-        panel.innerHTML = `
-            <span>${escapeHtml(user)}</span>
-            ${role === 'admin' ? '<button onclick="loadAdminPanel()" class="primary">Admin</button>' : ''}
-            <button onclick="logout()">Salir</button>`;
-    } else {
-        panel.innerHTML = `
-            <button onclick="showView('auth-view')" class="primary">Ingresar</button>`;
+    if (panel) {
+        if (user) {
+            panel.innerHTML = `
+                <span>${escapeHtml(user)}</span>
+                ${isAdmin ? '<button onclick="openFinanceModule()" class="btn-finance-header">💰 Finanzas</button><button onclick="loadAdminPanel()" class="primary">Admin</button>' : ''}
+                <button onclick="logout()">Salir</button>`;
+        } else {
+            panel.innerHTML = `
+                <button onclick="showView('auth-view')" class="primary">Ingresar</button>`;
+        }
     }
+
+    const navFinBtn = document.getElementById('nav-finanzas-btn');
+    if (navFinBtn) navFinBtn.classList.toggle('hidden', !isAdmin);
+
+    const mobFinBtn = document.getElementById('mob-finanzas');
+    if (mobFinBtn) mobFinBtn.classList.toggle('hidden', !isAdmin);
 }
 
 function logout() {

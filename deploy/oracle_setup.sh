@@ -10,7 +10,7 @@ APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DB_NAME="${DB_NAME:-murano_voley}"
 DB_USER="${DB_USER:-murano_user}"
 DB_PASS="${DB_PASS:-$(openssl rand -hex 16)}"
-ADMIN_KEY="${ADMIN_KEY:-Murano2025}"
+ADMIN_KEY="${ADMIN_KEY:-Vimaca1970}"
 DOMAIN="${DOMAIN:-}"
 
 echo "🏐 Iniciando configuración de Murano Voley en Oracle Cloud..."

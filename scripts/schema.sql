@@ -58,97 +58,76 @@ CREATE TABLE IF NOT EXISTS favorites (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS athletes (
+-- 2. TABLAS DEL MÓDULO DE FINANZAS Y PLAN DE GASTOS
+CREATE TABLE IF NOT EXISTS finance_months (
     id SERIAL PRIMARY KEY,
-    first_name VARCHAR(100) NOT NULL,
-    last_name VARCHAR(100) NOT NULL,
-    category VARCHAR(100) NOT NULL,
-    fee_type VARCHAR(50) DEFAULT 'REGULAR',
-    monthly_fee NUMERIC(10, 2) DEFAULT 50000,
-    status VARCHAR(50) DEFAULT 'ACTIVO',
+    period VARCHAR(20) UNIQUE NOT NULL,
+    players_normal INTEGER NOT NULL DEFAULT 0,
+    fee_normal NUMERIC(12, 2) NOT NULL DEFAULT 50000,
+    players_tc INTEGER NOT NULL DEFAULT 0,
+    fee_tc NUMERIC(12, 2) NOT NULL DEFAULT 35000,
+    players_mini INTEGER NOT NULL DEFAULT 0,
+    fee_mini NUMERIC(12, 2) NOT NULL DEFAULT 36000,
+    players_becados INTEGER NOT NULL DEFAULT 0,
+    matriculas_count INTEGER NOT NULL DEFAULT 0,
+    fee_matricula NUMERIC(12, 2) NOT NULL DEFAULT 20000,
+    trainer_session_rate NUMERIC(12, 2) NOT NULL DEFAULT 20800,
+    assistant_session_rate NUMERIC(12, 2) NOT NULL DEFAULT 10000,
+    trainer_replacement_rate NUMERIC(12, 2) NOT NULL DEFAULT 20800,
+    assistant_replacement_rate NUMERIC(12, 2) NOT NULL DEFAULT 15000,
+    tournament_day_rate NUMERIC(12, 2) NOT NULL DEFAULT 20000,
+    tax_rate NUMERIC(6, 4) NOT NULL DEFAULT 0.145,
     notes TEXT,
-    phone VARCHAR(50),
-    apoderado_phone VARCHAR(50),
-    agrupacion VARCHAR(255),
-    email VARCHAR(255),
-    rut VARCHAR(50),
-    join_date DATE DEFAULT '2026-01-01',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-ALTER TABLE athletes ADD COLUMN IF NOT EXISTS phone VARCHAR(50);
-ALTER TABLE athletes ADD COLUMN IF NOT EXISTS apoderado_phone VARCHAR(50);
-ALTER TABLE athletes ADD COLUMN IF NOT EXISTS agrupacion VARCHAR(255);
-ALTER TABLE athletes ADD COLUMN IF NOT EXISTS email VARCHAR(255);
-ALTER TABLE athletes ADD COLUMN IF NOT EXISTS rut VARCHAR(50);
-ALTER TABLE athletes ADD COLUMN IF NOT EXISTS join_date DATE DEFAULT '2026-01-01';
-
-CREATE TABLE IF NOT EXISTS athlete_payer_ruts (
-    id SERIAL PRIMARY KEY,
-    athlete_id INTEGER REFERENCES athletes(id) ON DELETE CASCADE,
-    payer_rut VARCHAR(50) NOT NULL,
-    payer_name VARCHAR(255),
-    relationship VARCHAR(50) DEFAULT 'Apoderado',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS bank_movements (
-    id SERIAL PRIMARY KEY,
-    date DATE,
-    period VARCHAR(50),
-    transfer_type VARCHAR(100) DEFAULT 'TRANSFERENCIA',
-    account_dest VARCHAR(100),
-    payer_rut VARCHAR(50),
-    payer_name VARCHAR(255),
-    bank_origin VARCHAR(100),
-    account_origin VARCHAR(100),
-    amount NUMERIC(12, 2) NOT NULL,
-    concept TEXT,
-    category_concept VARCHAR(100) DEFAULT 'MENSUALIDAD',
-    athlete_id INTEGER REFERENCES athletes(id) ON DELETE SET NULL,
-    status VARCHAR(50) DEFAULT 'PENDIENTE',
-    notes TEXT,
-    raw_data JSONB,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
-ALTER TABLE bank_movements ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
 
-CREATE TABLE IF NOT EXISTS club_expenses (
+CREATE TABLE IF NOT EXISTS finance_salaries (
     id SERIAL PRIMARY KEY,
-    date DATE NOT NULL,
-    period VARCHAR(50) NOT NULL,
-    category VARCHAR(100) NOT NULL,
-    beneficiary VARCHAR(255) NOT NULL,
+    period VARCHAR(20) NOT NULL,
+    staff_name VARCHAR(150) NOT NULL,
+    role_type VARCHAR(50) NOT NULL DEFAULT 'ENTRENADOR',
+    role_label VARCHAR(120),
+    categories_desc VARCHAR(150),
+    categories_count NUMERIC(5, 1) DEFAULT 1,
+    base_salary NUMERIC(12, 2) NOT NULL DEFAULT 0,
+    replacements_count INTEGER NOT NULL DEFAULT 0,
+    absences_count INTEGER NOT NULL DEFAULT 0,
+    tournament_days INTEGER NOT NULL DEFAULT 0,
+    bonus NUMERIC(12, 2) NOT NULL DEFAULT 0,
+    extra_discount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+    apply_tax BOOLEAN NOT NULL DEFAULT FALSE,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    notes TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS finance_expenses (
+    id SERIAL PRIMARY KEY,
+    period VARCHAR(20) NOT NULL,
+    name VARCHAR(200) NOT NULL,
+    category VARCHAR(100) NOT NULL DEFAULT 'INFRAESTRUCTURA',
+    amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+    is_recurring BOOLEAN NOT NULL DEFAULT TRUE,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    notes TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS finance_extras (
+    id SERIAL PRIMARY KEY,
+    period VARCHAR(20) NOT NULL,
+    movement_type VARCHAR(20) NOT NULL,
+    description VARCHAR(255) NOT NULL,
+    category VARCHAR(100) DEFAULT 'GENERAL',
     amount NUMERIC(12, 2) NOT NULL,
-    payment_method VARCHAR(50) DEFAULT 'TRANSFERENCIA',
-    receipt_number VARCHAR(100),
+    movement_date DATE DEFAULT CURRENT_DATE,
     notes TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS payment_audit_logs (
-    id SERIAL PRIMARY KEY,
-    movement_id INTEGER,
-    action VARCHAR(50),
-    athlete_id INTEGER REFERENCES athletes(id) ON DELETE SET NULL,
-    athlete_name VARCHAR(255),
-    payer_rut VARCHAR(50),
-    payer_name VARCHAR(255),
-    amount NUMERIC(12, 2),
-    concept_before VARCHAR(100),
-    concept_after VARCHAR(100),
-    notes TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-
--- 2. ÍNDICES DE RENDIMIENTO
-CREATE INDEX IF NOT EXISTS idx_movements_period ON bank_movements(period);
-CREATE INDEX IF NOT EXISTS idx_movements_status ON bank_movements(status);
-CREATE INDEX IF NOT EXISTS idx_movements_athlete ON bank_movements(athlete_id);
-CREATE INDEX IF NOT EXISTS idx_movements_concept ON bank_movements(category_concept);
-CREATE INDEX IF NOT EXISTS idx_movements_rut ON bank_movements(payer_rut);
-CREATE INDEX IF NOT EXISTS idx_payer_ruts_rut ON athlete_payer_ruts(payer_rut);
-CREATE INDEX IF NOT EXISTS idx_payer_ruts_athlete ON athlete_payer_ruts(athlete_id);
-CREATE INDEX IF NOT EXISTS idx_athletes_category ON athletes(category);
-CREATE INDEX IF NOT EXISTS idx_athletes_agrupacion ON athletes(agrupacion);
-CREATE INDEX IF NOT EXISTS idx_expenses_period ON club_expenses(period);
+-- 3. ÍNDICES DE RENDIMIENTO
+CREATE INDEX IF NOT EXISTS idx_finance_months_period ON finance_months(period);
+CREATE INDEX IF NOT EXISTS idx_finance_salaries_period ON finance_salaries(period);
+CREATE INDEX IF NOT EXISTS idx_finance_expenses_period ON finance_expenses(period);
+CREATE INDEX IF NOT EXISTS idx_finance_extras_period ON finance_extras(period);
+CREATE INDEX IF NOT EXISTS idx_finance_extras_type ON finance_extras(movement_type);

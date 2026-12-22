@@ -12,9 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,700;1,800;1,900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     
     <!-- Estilos Modularizados -->
-    <link rel="stylesheet" href="style.css?v=5.0">
-    <!-- SheetJS pausado temporalmente junto con el módulo de Finanzas -->
-    <!-- <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script> -->
+    <link rel="stylesheet" href="style.css?v=6.0">
 </head>
 <body>
 
@@ -64,7 +62,7 @@
             <button onclick="renderList('trainer')">Profesores</button>
             <button onclick="renderTodaySchedule()">📅 Hoy</button>
             <button class="nav-fav-btn" onclick="renderFavorites()">⭐ Favoritos</button>
-            <!-- <button style="border-color:var(--accent); color:var(--accent); font-weight:700;" onclick="openFinanceModule()">💰 Pagos y Cobranzas</button> -->
+            <button id="nav-finanzas-btn" class="nav-finance-btn hidden" onclick="openFinanceModule()">💰 Finanzas</button>
         </div>
         
         <!-- Mapa Global para Gimnasios -->
@@ -78,21 +76,47 @@
         </div>
     </div>
 
-    <!-- VISTA ACCESO: Login y Registro -->
+    <!-- VISTA ACCESO: Login y Registro diferenciado para Usuarios y Administradores -->
     <div id="auth-view" class="panel-card view-anim hidden">
-        <h2>Acceso</h2>
-        <button onclick="showView('main-view')" style="margin-bottom:20px;">← Volver</button>
-        
-        <div class="form-group">
-            <input type="email" id="l_email" placeholder="Correo electrónico" autocomplete="email">
-            <input type="password" id="l_pass" placeholder="Contraseña" autocomplete="current-password">
-            <input type="text" id="r_key" placeholder="Clave admin (solo para registro)">
+        <div class="auth-header-row">
+            <h2>Acceso Murano PM</h2>
+            <button onclick="showView('main-view')">← Volver</button>
         </div>
 
-        <div class="btn-row" style="margin-top:14px;">
-            <button onclick="login()" style="border-color:var(--accent); color:var(--accent);">Ingresar</button>
-            <button onclick="register()" style="border-color:var(--success); color:var(--success);">Registrarse</button>
+        <div class="auth-mode-tabs" role="tablist">
+            <button type="button" id="auth-tab-login" class="auth-mode-btn active" onclick="setAuthMode('login')">Iniciar Sesión</button>
+            <button type="button" id="auth-tab-register" class="auth-mode-btn" onclick="setAuthMode('register')">Crear Usuario</button>
         </div>
+
+        <p id="auth-mode-hint" class="auth-mode-hint">Ingresa con tu correo y contraseña. Si eres administrador, marca la casilla correspondiente.</p>
+
+        <form onsubmit="submitAuthForm(event)" class="form-group">
+            <label class="auth-field-label" for="l_email">Correo electrónico</label>
+            <input type="email" id="l_email" placeholder="tu@correo.cl" autocomplete="email" required>
+
+            <label class="auth-field-label" for="l_pass">Contraseña</label>
+            <input type="password" id="l_pass" placeholder="Tu contraseña" autocomplete="current-password" required>
+
+            <label class="admin-check-box" for="is_admin_check">
+                <input type="checkbox" id="is_admin_check" onchange="toggleAdminKeyField()">
+                <span>
+                    <strong>¿Eres administrador?</strong>
+                    <small>Marca esta casilla para ingresar o crear una cuenta de administración</small>
+                </span>
+            </label>
+
+            <div id="admin-key-box" class="admin-key-box hidden">
+                <label class="auth-field-label" for="r_key">🔑 Clave de administración</label>
+                <input type="password" id="r_key" placeholder="Ingresa la clave de administración" autocomplete="off">
+                <small>Requerida tanto para crear usuario administrador como para iniciar sesión como admin.</small>
+            </div>
+
+            <div id="auth-error-msg" class="auth-error-msg hidden"></div>
+
+            <div class="btn-row" style="margin-top:16px;">
+                <button type="submit" id="auth-submit-btn" class="primary" style="width:100%;">Ingresar</button>
+            </div>
+        </form>
     </div>
 
     <!-- VISTA ADMINISTRACIÓN: Gestión de contenido -->
@@ -153,7 +177,484 @@
         <div id="manage-trainers"></div>
     </div>
 
-    <!-- Módulo de Finanzas archivado en archive/finance.paused.html para reactivación futura -->
+    <!-- VISTA FINANZAS Y PLAN DE GASTOS (SOLO ADMINISTRADORES) -->
+    <div id="finance-view" class="finance-wrap view-anim hidden">
+        <div class="finance-hero-bar">
+            <div>
+                <div class="finance-eyebrow">Administración Financiera · Murano Puerto Montt</div>
+                <h2>💰 Plan de Gastos y Finanzas</h2>
+                <p>Control mensual de mensualidades por tipo de jugador, sueldos del club, gastos fijos, extras y proyección para el resto del año.</p>
+            </div>
+            <div class="finance-period-controls">
+                <div class="finance-select-group">
+                    <label for="f-month-select">Mes</label>
+                    <select id="f-month-select" onchange="onFinancePeriodChange()">
+                        <option value="01">Enero</option>
+                        <option value="02">Febrero</option>
+                        <option value="03">Marzo</option>
+                        <option value="04">Abril</option>
+                        <option value="05">Mayo</option>
+                        <option value="06">Junio</option>
+                        <option value="07">Julio</option>
+                        <option value="08">Agosto</option>
+                        <option value="09">Septiembre</option>
+                        <option value="10">Octubre</option>
+                        <option value="11">Noviembre</option>
+                        <option value="12">Diciembre</option>
+                    </select>
+                </div>
+                <div class="finance-select-group">
+                    <label for="f-year-select">Año</label>
+                    <select id="f-year-select" onchange="onFinancePeriodChange()">
+                        <option value="2025">2025</option>
+                        <option value="2026">2026</option>
+                        <option value="2027">2027</option>
+                        <option value="2028">2028</option>
+                    </select>
+                </div>
+                <button type="button" class="btn-finance-secondary" onclick="applyCurrentMonthToRestOfYear()" title="Copia jugadores, sueldos base y gastos recurrentes hacia los meses restantes del año">📋 Aplicar al resto del año</button>
+                <button type="button" class="btn-finance-back" onclick="showView('main-view')">← Horarios</button>
+            </div>
+        </div>
+
+        <!-- KPIs PRINCIPALES DEL MES -->
+        <div class="finance-kpi-grid">
+            <div class="f-kpi-card kpi-income">
+                <span class="f-kpi-label">💵 Ingresos del Mes</span>
+                <strong class="f-kpi-value" id="f-kpi-income">$0</strong>
+                <small class="f-kpi-sub" id="f-kpi-income-sub">Mensualidades $0 · Extras $0</small>
+            </div>
+            <div class="f-kpi-card kpi-expense">
+                <span class="f-kpi-label">📉 Gastos Totales del Mes</span>
+                <strong class="f-kpi-value" id="f-kpi-expense">$0</strong>
+                <small class="f-kpi-sub" id="f-kpi-expense-sub">Sueldos $0 · Club $0 · Extras $0</small>
+            </div>
+            <div class="f-kpi-card kpi-balance" id="f-kpi-balance-card">
+                <span class="f-kpi-label">⚖️ Balance Mensual</span>
+                <strong class="f-kpi-value" id="f-kpi-balance">$0</strong>
+                <small class="f-kpi-sub" id="f-kpi-balance-sub">Margen: 0%</small>
+            </div>
+            <div class="f-kpi-card kpi-players">
+                <span class="f-kpi-label">🏐 Jugadores del Club</span>
+                <strong class="f-kpi-value" id="f-kpi-players">0</strong>
+                <small class="f-kpi-sub" id="f-kpi-players-sub">0 pagan · 0 becados</small>
+            </div>
+        </div>
+
+        <!-- PESTAÑAS DEL MÓDULO FINANZAS -->
+        <div class="finance-tabs">
+            <button type="button" class="f-tab-btn active" id="f-tab-btn-overview" onclick="switchFinanceTab('overview')">📊 Jugadores y Resumen</button>
+            <button type="button" class="f-tab-btn" id="f-tab-btn-salaries" onclick="switchFinanceTab('salaries')">👥 Sueldos <span class="f-tab-pill" id="f-pill-salaries">0</span></button>
+            <button type="button" class="f-tab-btn" id="f-tab-btn-expenses" onclick="switchFinanceTab('expenses')">🏛️ Gastos del Club <span class="f-tab-pill" id="f-pill-expenses">0</span></button>
+            <button type="button" class="f-tab-btn" id="f-tab-btn-extras" onclick="switchFinanceTab('extras')">⚡ Ingresos / Egresos Extra <span class="f-tab-pill" id="f-pill-extras">0</span></button>
+            <button type="button" class="f-tab-btn" id="f-tab-btn-year" onclick="switchFinanceTab('year')">📅 Plan Resto del Año</button>
+        </div>
+
+        <!-- TAB 1: JUGADORES Y RESUMEN DEL MES -->
+        <div id="f-tab-overview" class="f-tab-panel">
+            <div class="f-panel-card">
+                <div class="f-section-head">
+                    <div>
+                        <h3>🏐 Ingresos por Jugadores (Mensualidad)</h3>
+                        <p>Actualiza la cantidad de jugadores y el valor de cuota según categoría. El total se recalcula al instante.</p>
+                    </div>
+                    <button type="button" class="primary" id="f-save-players-btn" onclick="saveMonthConfig()">💾 Guardar Cambios</button>
+                </div>
+
+                <div class="player-tiers-grid">
+                    <!-- Mensualidad Normal -->
+                    <div class="player-tier-card tier-normal">
+                        <div class="tier-head">
+                            <span class="tier-badge">Mensualidad Normal</span>
+                            <span class="tier-subtotal" id="tier-sub-normal">$0</span>
+                        </div>
+                        <p class="tier-desc">Categorías U12, U14, U16 y U18</p>
+                        <div class="tier-inputs">
+                            <div class="tier-qty-box">
+                                <label>Cantidad Jugadores</label>
+                                <div class="qty-stepper">
+                                    <button type="button" onclick="stepPlayerCount('players_normal', -1)">−</button>
+                                    <input type="number" min="0" id="f-players-normal" oninput="recalcLivePlayers()">
+                                    <button type="button" onclick="stepPlayerCount('players_normal', 1)">+</button>
+                                </div>
+                            </div>
+                            <div class="tier-fee-box">
+                                <label>Valor Cuota ($)</label>
+                                <input type="number" min="0" step="500" id="f-fee-normal" oninput="recalcLivePlayers()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Jugadores TC -->
+                    <div class="player-tier-card tier-tc">
+                        <div class="tier-head">
+                            <span class="tier-badge">Jugadores TC</span>
+                            <span class="tier-subtotal" id="tier-sub-tc">$0</span>
+                        </div>
+                        <p class="tier-desc">Todo Competidor Damas y Varones</p>
+                        <div class="tier-inputs">
+                            <div class="tier-qty-box">
+                                <label>Cantidad Jugadores</label>
+                                <div class="qty-stepper">
+                                    <button type="button" onclick="stepPlayerCount('players_tc', -1)">−</button>
+                                    <input type="number" min="0" id="f-players-tc" oninput="recalcLivePlayers()">
+                                    <button type="button" onclick="stepPlayerCount('players_tc', 1)">+</button>
+                                </div>
+                            </div>
+                            <div class="tier-fee-box">
+                                <label>Valor Cuota ($)</label>
+                                <input type="number" min="0" step="500" id="f-fee-tc" oninput="recalcLivePlayers()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mini Voley -->
+                    <div class="player-tier-card tier-mini">
+                        <div class="tier-head">
+                            <span class="tier-badge">Mini Voley</span>
+                            <span class="tier-subtotal" id="tier-sub-mini">$0</span>
+                        </div>
+                        <p class="tier-desc">Iniciación formativa / Mini y Máster</p>
+                        <div class="tier-inputs">
+                            <div class="tier-qty-box">
+                                <label>Cantidad Jugadores</label>
+                                <div class="qty-stepper">
+                                    <button type="button" onclick="stepPlayerCount('players_mini', -1)">−</button>
+                                    <input type="number" min="0" id="f-players-mini" oninput="recalcLivePlayers()">
+                                    <button type="button" onclick="stepPlayerCount('players_mini', 1)">+</button>
+                                </div>
+                            </div>
+                            <div class="tier-fee-box">
+                                <label>Valor Cuota ($)</label>
+                                <input type="number" min="0" step="500" id="f-fee-mini" oninput="recalcLivePlayers()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Becados -->
+                    <div class="player-tier-card tier-becados">
+                        <div class="tier-head">
+                            <span class="tier-badge">Becados</span>
+                            <span class="tier-subtotal">$0</span>
+                        </div>
+                        <p class="tier-desc">Jugadores con beca completa ($0)</p>
+                        <div class="tier-inputs">
+                            <div class="tier-qty-box">
+                                <label>Cantidad Becados</label>
+                                <div class="qty-stepper">
+                                    <button type="button" onclick="stepPlayerCount('players_becados', -1)">−</button>
+                                    <input type="number" min="0" id="f-players-becados" oninput="recalcLivePlayers()">
+                                    <button type="button" onclick="stepPlayerCount('players_becados', 1)">+</button>
+                                </div>
+                            </div>
+                            <div class="tier-fee-box">
+                                <label>% Becados del Club</label>
+                                <div class="beca-pct-pill" id="f-becados-pct">0%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Matrículas y Notas del Mes -->
+                <div class="f-subrow-grid">
+                    <div class="f-sub-box">
+                        <label>🎓 Matrículas del mes (cantidad × valor)</label>
+                        <div class="f-inline-pair">
+                            <input type="number" min="0" id="f-matriculas-count" placeholder="Cant." oninput="recalcLivePlayers()">
+                            <span>×</span>
+                            <input type="number" min="0" step="500" id="f-fee-matricula" placeholder="Valor $" oninput="recalcLivePlayers()">
+                            <strong id="tier-sub-matricula">$0</strong>
+                        </div>
+                    </div>
+                    <div class="f-sub-box">
+                        <label>📝 Observaciones del mes</label>
+                        <input type="text" id="f-month-notes" placeholder="Notas sobre pagos, torneos o ajustes de este mes...">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Resumen Comparativo del Mes -->
+            <div class="f-panel-card">
+                <div class="f-section-head">
+                    <div>
+                        <h3>📌 Distribución de Ingresos vs Gastos del Mes</h3>
+                        <p>Consolidado automático entre mensualidades, sueldos del equipo, gastos fijos y extras.</p>
+                    </div>
+                </div>
+                <div id="f-overview-breakdown" class="f-breakdown-grid"></div>
+            </div>
+        </div>
+
+        <!-- TAB 2: SUELDOS -->
+        <div id="f-tab-salaries" class="f-tab-panel hidden">
+            <div class="f-panel-card">
+                <div class="f-section-head">
+                    <div>
+                        <h3>⚙️ Parámetros de Cálculo de Sueldos</h3>
+                        <p>Valores aplicados automáticamente para reemplazos, ausencias, días de campeonato y boletas.</p>
+                    </div>
+                    <button type="button" class="primary" onclick="saveSalaryRates()">💾 Guardar Parámetros</button>
+                </div>
+                <div class="f-rates-grid">
+                    <div>
+                        <label>Entreno / Ausencia Entrenador ($)</label>
+                        <input type="number" min="0" id="rate-trainer-session">
+                    </div>
+                    <div>
+                        <label>Reemplazo Entrenador ($)</label>
+                        <input type="number" min="0" id="rate-trainer-replacement">
+                    </div>
+                    <div>
+                        <label>Entreno / Ausencia Ayudante ($)</label>
+                        <input type="number" min="0" id="rate-assistant-session">
+                    </div>
+                    <div>
+                        <label>Reemplazo Ayudante ($)</label>
+                        <input type="number" min="0" id="rate-assistant-replacement">
+                    </div>
+                    <div>
+                        <label>Día de Torneo / Campeonato ($)</label>
+                        <input type="number" min="0" id="rate-tournament-day">
+                    </div>
+                    <div>
+                        <label>% Retención Boleta (ej. 14.5)</label>
+                        <input type="number" min="0" max="50" step="0.1" id="rate-tax-pct">
+                    </div>
+                </div>
+            </div>
+
+            <div class="f-panel-card">
+                <div class="f-section-head">
+                    <div>
+                        <h3>👥 Nómina de Sueldos del Mes</h3>
+                        <p>Edita sueldos base, reemplazos, ausencias, días de campeonato, bonos o descuentos. Todo suma al Plan de Gastos.</p>
+                    </div>
+                    <div class="f-salaries-summary-badge" id="f-salaries-total-badge">Total Sueldos: $0</div>
+                </div>
+
+                <!-- Formulario Agregar Persona -->
+                <form class="f-add-form-grid" onsubmit="addSalaryPerson(event)">
+                    <input type="text" id="new-sal-name" placeholder="Nombre completo *" required>
+                    <select id="new-sal-role-type">
+                        <option value="ENTRENADOR">Entrenador</option>
+                        <option value="AYUDANTE">Ayudante</option>
+                        <option value="PF">Preparador Físico</option>
+                        <option value="STAFF">Staff / Finanzas</option>
+                    </select>
+                    <input type="text" id="new-sal-desc" placeholder="Categorías / Cargo (ej. U14 D, 2 cat)">
+                    <input type="number" min="0" id="new-sal-base" placeholder="Sueldo base líquido ($) *" required>
+                    <label class="f-inline-check">
+                        <input type="checkbox" id="new-sal-tax">
+                        <span>Boleta (+ret.)</span>
+                    </label>
+                    <button type="submit" class="primary">+ Agregar</button>
+                </form>
+
+                <div class="f-table-wrap">
+                    <table class="f-table">
+                        <thead>
+                            <tr>
+                                <th>Activo</th>
+                                <th>Nombre</th>
+                                <th>Rol / Detalle</th>
+                                <th>Base Líquida</th>
+                                <th>Reemp.</th>
+                                <th>Aus.</th>
+                                <th>Torneo (días)</th>
+                                <th>Bono</th>
+                                <th>Desc. Extra</th>
+                                <th>Boleta</th>
+                                <th>Líquido</th>
+                                <th>Costo Club</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="f-salaries-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: IMPLEMENTAR GASTOS DEL CLUB -->
+        <div id="f-tab-expenses" class="f-tab-panel hidden">
+            <div class="f-panel-card">
+                <div class="f-section-head">
+                    <div>
+                        <h3>🏛️ Implementar Gastos Mensuales del Club</h3>
+                        <p>Arriendos de gimnasio, créditos, insumos, inscripciones de ligas y gastos operativos recurrentes o puntuales.</p>
+                    </div>
+                    <div class="f-salaries-summary-badge" id="f-expenses-total-badge">Total Gastos Club: $0</div>
+                </div>
+
+                <form class="f-add-form-grid" onsubmit="addClubExpense(event)">
+                    <input type="text" id="new-exp-name" placeholder="Nombre del gasto (ej. Arriendo Gimnasio) *" required>
+                    <select id="new-exp-cat">
+                        <option value="INFRAESTRUCTURA">🏟️ Infraestructura / Arriendo</option>
+                        <option value="CREDITOS">🏦 Créditos / Cuotas</option>
+                        <option value="INSUMOS">🏐 Insumos / Balones</option>
+                        <option value="TORNEOS">🏆 Torneos / Ligas</option>
+                        <option value="OPERACION">⚙️ Operación / Servicios</option>
+                        <option value="OTROS">📦 Otros</option>
+                    </select>
+                    <input type="number" min="0" id="new-exp-amount" placeholder="Monto mensual ($) *" required>
+                    <input type="text" id="new-exp-notes" placeholder="Detalle / nota opcional">
+                    <label class="f-inline-check" title="Se copiará al proyectar el resto del año">
+                        <input type="checkbox" id="new-exp-recurring" checked>
+                        <span>Recurrente</span>
+                    </label>
+                    <button type="submit" class="primary">+ Agregar Gasto</button>
+                </form>
+
+                <div id="f-expenses-cat-pills" class="f-cat-summary-row"></div>
+
+                <div class="f-table-wrap">
+                    <table class="f-table">
+                        <thead>
+                            <tr>
+                                <th>Activo</th>
+                                <th>Ítem / Gasto</th>
+                                <th>Categoría</th>
+                                <th>Monto ($)</th>
+                                <th>Recurrente</th>
+                                <th>Notas</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="f-expenses-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: INGRESOS Y EGRESOS EXTRA -->
+        <div id="f-tab-extras" class="f-tab-panel hidden">
+            <div class="f-panel-card">
+                <div class="f-section-head">
+                    <div>
+                        <h3>⚡ Ingresos y Egresos Extra del Mes</h3>
+                        <p>Registra movimientos extraordinarios con su descripción (ej. rifas, venta de indumentaria, auspicios, compra de balones, pasajes).</p>
+                    </div>
+                    <div class="f-extras-kpi-pills">
+                        <span class="pill-in" id="f-extras-in-pill">+ Ingresos: $0</span>
+                        <span class="pill-out" id="f-extras-out-pill">− Egresos: $0</span>
+                    </div>
+                </div>
+
+                <form class="f-add-form-grid" onsubmit="addExtraMovement(event)">
+                    <select id="new-ext-type">
+                        <option value="INGRESO">🟢 Ingreso Extra (+)</option>
+                        <option value="EGRESO">🔴 Egreso Extra (−)</option>
+                    </select>
+                    <input type="text" id="new-ext-desc" placeholder="Descripción del movimiento *" required>
+                    <input type="text" id="new-ext-cat" placeholder="Categoría (ej. Torneo, Indumentaria)">
+                    <input type="number" min="1" id="new-ext-amount" placeholder="Monto ($) *" required>
+                    <input type="date" id="new-ext-date">
+                    <button type="submit" class="primary">+ Registrar</button>
+                </form>
+
+                <div class="f-table-wrap">
+                    <table class="f-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Tipo</th>
+                                <th>Descripción</th>
+                                <th>Categoría</th>
+                                <th>Monto ($)</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="f-extras-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 5: PLAN RESTO DEL AÑO -->
+        <div id="f-tab-year" class="f-tab-panel hidden">
+            <div class="f-panel-card">
+                <div class="f-section-head">
+                    <div>
+                        <h3>📅 Plan de Gastos para el Resto del Año</h3>
+                        <p>Proyección mes a mes hasta diciembre considerando mensualidades, sueldos, gastos específicos del club e ingresos/egresos extra.</p>
+                    </div>
+                    <div class="f-year-controls">
+                        <select id="f-plan-year" onchange="loadYearPlan()">
+                            <option value="2025">2025</option>
+                            <option value="2026">2026</option>
+                            <option value="2027">2027</option>
+                            <option value="2028">2028</option>
+                        </select>
+                        <select id="f-plan-start-month" onchange="loadYearPlan()">
+                            <option value="1">Desde Enero</option>
+                            <option value="2">Desde Febrero</option>
+                            <option value="3">Desde Marzo</option>
+                            <option value="4">Desde Abril</option>
+                            <option value="5">Desde Mayo</option>
+                            <option value="6">Desde Junio</option>
+                            <option value="7">Desde Julio</option>
+                            <option value="8">Desde Agosto</option>
+                            <option value="9">Desde Septiembre</option>
+                            <option value="10">Desde Octubre</option>
+                            <option value="11">Desde Noviembre</option>
+                            <option value="12">Solo Diciembre</option>
+                        </select>
+                        <button type="button" class="btn-finance-secondary" onclick="applyCurrentMonthToRestOfYear()">📋 Aplicar mes actual al resto</button>
+                        <button type="button" class="primary" onclick="exportYearPlanCSV()">📥 Exportar CSV</button>
+                    </div>
+                </div>
+
+                <div class="finance-kpi-grid" style="margin-bottom:20px;">
+                    <div class="f-kpi-card kpi-income">
+                        <span class="f-kpi-label">💵 Ingresos Proyectados</span>
+                        <strong class="f-kpi-value" id="yp-total-income">$0</strong>
+                        <small class="f-kpi-sub" id="yp-income-sub">Período seleccionado</small>
+                    </div>
+                    <div class="f-kpi-card kpi-expense">
+                        <span class="f-kpi-label">📉 Gastos Proyectados</span>
+                        <strong class="f-kpi-value" id="yp-total-expense">$0</strong>
+                        <small class="f-kpi-sub" id="yp-expense-sub">Sueldos + Club + Extras</small>
+                    </div>
+                    <div class="f-kpi-card kpi-balance" id="yp-balance-card">
+                        <span class="f-kpi-label">🏦 Resultado Acumulado</span>
+                        <strong class="f-kpi-value" id="yp-net-balance">$0</strong>
+                        <small class="f-kpi-sub" id="yp-balance-sub">Proyección a Diciembre</small>
+                    </div>
+                    <div class="f-kpi-card kpi-players">
+                        <span class="f-kpi-label">📊 Promedio Mensual</span>
+                        <strong class="f-kpi-value" id="yp-avg-balance">$0</strong>
+                        <small class="f-kpi-sub">Resultado neto promedio/mes</small>
+                    </div>
+                </div>
+
+                <!-- Gráfico Comparativo Ingresos vs Gastos -->
+                <div id="yp-chart-box" class="yp-chart-box"></div>
+
+                <!-- Tabla Mes a Mes -->
+                <div class="f-table-wrap">
+                    <table class="f-table">
+                        <thead>
+                            <tr>
+                                <th>Mes</th>
+                                <th>Estado</th>
+                                <th>Jugadores (N / TC / M / B)</th>
+                                <th>Mensualidades</th>
+                                <th>Ing. Extra</th>
+                                <th>Total Ingresos</th>
+                                <th>Sueldos</th>
+                                <th>Gastos Club</th>
+                                <th>Egr. Extra</th>
+                                <th>Total Gastos</th>
+                                <th>Balance Mes</th>
+                                <th>Acumulado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="yp-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
 
 </div>
 
@@ -232,17 +733,16 @@
     <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
     <span>Favoritos</span>
 </button>
-<!--
-<button class="mob-nav-btn" id="mob-finanzas" onclick="openFinanceModule(); setMobileNav('mob-finanzas')">
+<button class="mob-nav-btn hidden" id="mob-finanzas" onclick="openFinanceModule(); setMobileNav('mob-finanzas')">
     <span style="font-size:20px; line-height:22px;">💰</span>
-    <span>Pagos</span>
+    <span>Finanzas</span>
 </button>
--->
 </nav>
 
 <!-- Lógica Modularizada -->
 <script>document.getElementById('current-year').textContent = new Date().getFullYear();</script>
 <script src="protocols.js?v=1.0"></script>
-<script src="script.js?v=5.0"></script>
+<script src="finance.js?v=1.0"></script>
+<script src="script.js?v=6.0"></script>
 </body>
 </html>

@@ -23,11 +23,10 @@ async function exportDump() {
         'trainings',
         'users',
         'favorites',
-        'athletes',
-        'athlete_payer_ruts',
-        'bank_movements',
-        'club_expenses',
-        'payment_audit_logs'
+        'finance_months',
+        'finance_salaries',
+        'finance_expenses',
+        'finance_extras'
     ];
 
     for (const table of tables) {

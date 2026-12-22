@@ -13,9 +13,7 @@ const authController = require('../controllers/authController');
 const dataController = require('../controllers/dataController');
 const trainingController = require('../controllers/trainingController');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
-// const financeController = require('../controllers/financeController'); // Pausado temporalmente
-// const multer = require('multer');
-// const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
+const financeController = require('../controllers/financeController');
 
 /**
  * --- RUTAS DE AUTENTICACIÓN ---
@@ -62,52 +60,25 @@ router.post('/toggle-favorite', requireAuth, trainingController.toggleFavorite);
 router.post('/favorites/category', requireAuth, trainingController.saveCategoryFavorites);
 router.get('/favorites/:user_id', requireAuth, trainingController.getFavoritesByUser);
 
-/*
- * --- RUTAS DE FINANZAS Y PAGOS (COMENTADAS TEMPORALMENTE PARA ESTA ETAPA) ---
- *
-router.get('/finance/athletes', financeController.getAthletes);
-router.post('/finance/athletes', financeController.createAthlete);
-router.post('/finance/athletes/adjust-categories', financeController.adjustU11AndMiniCategories);
-router.post('/finance/migrate-audit', financeController.migrateMovementsAndJoinDates);
-router.put('/finance/athletes/:id', financeController.updateAthlete);
-router.delete('/finance/athletes/:id', financeController.deleteAthlete);
+/**
+ * --- RUTAS DE FINANZAS Y PLAN DE GASTOS (SOLO ADMINISTRADORES) ---
+ */
+router.get('/finance/month/:period', requireAdmin, financeController.getMonthFinance);
+router.put('/finance/month/:period', requireAdmin, financeController.updateMonthConfig);
 
-router.post('/finance/athletes/ruts', financeController.addPayerRut);
-router.delete('/finance/athletes/ruts/:id', financeController.removePayerRut);
-router.get('/finance/payer-ruts/lookup', financeController.lookupPayerRut);
+router.post('/finance/month/:period/salaries', requireAdmin, financeController.createSalary);
+router.put('/finance/salaries/:id', requireAdmin, financeController.updateSalary);
+router.delete('/finance/salaries/:id', requireAdmin, financeController.deleteSalary);
 
-router.post('/finance/cartola/upload', upload.single('cartola'), financeController.processCartola);
-router.post('/finance/cartola/process', financeController.processCartola);
+router.post('/finance/month/:period/expenses', requireAdmin, financeController.createExpense);
+router.put('/finance/expenses/:id', requireAdmin, financeController.updateExpense);
+router.delete('/finance/expenses/:id', requireAdmin, financeController.deleteExpense);
 
-router.get('/finance/movements', financeController.getMovements);
-router.get('/finance/movements/recent-modifications', financeController.getRecentModifications);
-router.post('/finance/movements/assign', financeController.assignMovement);
-router.put('/finance/movements/:id', financeController.updateMovement);
-router.post('/finance/movements/split', financeController.splitMovement);
+router.post('/finance/month/:period/extras', requireAdmin, financeController.createExtra);
+router.put('/finance/extras/:id', requireAdmin, financeController.updateExtra);
+router.delete('/finance/extras/:id', requireAdmin, financeController.deleteExtra);
 
-router.get('/finance/summary', financeController.getSummary);
-router.post('/finance/payments/manual', financeController.registerManualPayment);
-
-// Rutas de Auditoría Integral y Diagnóstico de Datos
-router.get('/finance/audit', financeController.getAuditReport);
-router.post('/finance/audit/quick-fix', financeController.quickFixAuditItem);
-
-// Rutas de gestión histórica, respaldo y optimización de base de datos
-router.get('/finance/archive/export', financeController.exportMonthlyArchive);
-router.post('/finance/archive/purge', financeController.purgeMonthlyMovements);
-router.post('/finance/archive/restore', financeController.restoreMonthlyArchive);
-router.get('/finance/archive/stats', financeController.getArchiveStats);
-
-// Rutas de Egresos y Gastos
-router.get('/finance/expenses', financeController.getExpenses);
-router.post('/finance/expenses', financeController.createExpense);
-router.put('/finance/expenses/:id', financeController.updateExpense);
-router.delete('/finance/expenses/:id', financeController.deleteExpense);
-
-// Sincronización e Importación de datos desde Bayes y Excel
-router.post('/finance/athletes/import-bayes', financeController.importBayesData);
-router.post('/finance/bayes/import', financeController.importBayesData);
-router.post('/finance/athletes/sync-excel', financeController.syncAthletesExcel);
-*/
+router.get('/finance/year-plan', requireAdmin, financeController.getYearPlan);
+router.post('/finance/year-plan/apply', requireAdmin, financeController.applyToRestOfYear);
 
 module.exports = router;
