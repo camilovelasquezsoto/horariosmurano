@@ -4060,3 +4060,169 @@ footer::before {
     .summer-step-ind span:last-child { display: none; }
     .summer-card { padding: 18px 16px; }
 }
+
+/* ── HERO CTA VERANO & PULIDO MÓVIL INTEGRAL ── */
+.hero-summer-cta {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: #080d20;
+    border: none;
+    padding: 7px 15px;
+    border-radius: 50px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hero-summer-cta:hover {
+    background: linear-gradient(135deg, #fcd34d, #fbbf24);
+    color: #080d20;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 22px rgba(245, 158, 11, 0.45);
+}
+
+@media (max-width: 768px) {
+    /* Header sin desbordes cuando hay sesión admin */
+    header {
+        padding: 0 12px;
+        height: 60px;
+    }
+
+    .logo-box {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+    }
+
+    .brand h1 { font-size: 1.35rem; }
+    .brand small { font-size: 0.6rem; letter-spacing: 1.6px; }
+
+    #auth-panel { gap: 6px; }
+    #auth-panel span { display: none; }
+    #auth-panel button {
+        padding: 6px 10px;
+        font-size: 0.75rem;
+        border-radius: 10px;
+    }
+
+    /* Toast siempre sobre el nav inferior móvil */
+    #toast {
+        bottom: 84px;
+        padding: 11px 18px;
+        font-size: 0.84rem;
+        max-width: calc(100vw - 24px);
+        text-align: center;
+    }
+
+    /* Nav inferior móvil cómodo hasta con 7 botones */
+    .mobile-bottom-nav {
+        padding-left: 2px;
+        padding-right: 2px;
+    }
+
+    .mob-nav-btn {
+        min-width: 0;
+        padding: 8px 2px 6px;
+        gap: 3px;
+        font-size: 0.56rem;
+        letter-spacing: 0.2px;
+    }
+
+    .mob-nav-btn span {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* Hero compacto y legible en móvil */
+    .murano-hero {
+        padding: 20px 16px;
+        border-radius: 18px;
+        margin-bottom: 14px;
+    }
+
+    .hero-eyebrow { font-size: 0.68rem; letter-spacing: 1.2px; }
+    .hero-title { font-size: 2.05rem; margin-bottom: 8px; }
+    .hero-lead { font-size: 0.88rem; }
+    .hero-meta { gap: 6px; }
+    .hero-stat-pill,
+    .hero-site-link,
+    .hero-summer-cta {
+        padding: 5px 11px;
+        font-size: 0.74rem;
+    }
+
+    /* Tarjetas de categorías y profesores limpias sobre tema claro */
+    .card-info {
+        background: #ffffff !important;
+        border-bottom: 1px solid var(--line) !important;
+        padding: 14px;
+        gap: 12px;
+    }
+
+    .card-info .img-box {
+        width: 56px;
+        height: 56px;
+        border: 2px solid var(--line);
+        box-shadow: 0 3px 10px rgba(14, 21, 48, 0.12);
+    }
+
+    .card-schedule {
+        background: #f8faff !important;
+        padding: 12px 8px;
+    }
+
+    /* Vista Hoy en móvil */
+    .today-header-card { padding: 16px; border-radius: 16px; }
+    .today-header-card h2 { font-size: 1.5rem; }
+    .today-slot-group { padding: 14px; border-radius: 16px; }
+    .today-cards-grid { grid-template-columns: 1fr; }
+
+    /* Finanzas en móvil: KPIs 2x2 y pestañas deslizables */
+    .finance-kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+
+    .f-kpi-card { padding: 14px; border-radius: 14px; }
+    .f-kpi-value { font-size: 1.55rem; }
+
+    .finance-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 6px;
+    }
+    .finance-tabs::-webkit-scrollbar { height: 0; }
+    .f-tab-btn {
+        flex-shrink: 0;
+        padding: 9px 13px;
+        font-size: 0.8rem;
+    }
+
+    .finance-period-controls {
+        width: 100%;
+    }
+    .finance-select-group { flex: 1; }
+    .finance-select-group select { width: 100%; }
+
+    /* Evitar auto-zoom en iOS Safari al tocar inputs */
+    .form-group input,
+    .form-group select,
+    .summer-field input,
+    .admin-panel-wide input,
+    .admin-panel-wide select,
+    .list-search-input {
+        font-size: 16px;
+    }
+
+    /* Escuela de Verano en móvil */
+    .summer-hero { padding: 20px 16px; border-radius: 18px; }
+    .summer-hero h2 { font-size: 1.85rem; }
+    .summer-info-chips { grid-template-columns: 1fr; gap: 8px; }
+    .summer-actions-between { flex-direction: column-reverse; }
+    .summer-actions-between button { width: 100%; }
+}
