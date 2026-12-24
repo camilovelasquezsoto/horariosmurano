@@ -420,7 +420,7 @@ async function downloadSummerExcel() {
         document.body.appendChild(a);
         a.click();
         a.remove();
-        URL.revokeObjectURL(url);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
         toast('📥 Planilla Excel (.xlsx) descargada');
     } catch (err) {
         toast('Error de conexión al descargar');

@@ -9,5 +9,7 @@
 const serverless = require('serverless-http');
 const app = require('../../app');
 
-// Exportamos el handler serverless
-module.exports.handler = serverless(app);
+// Exportamos el handler serverless con soporte para respuestas binarias (.xlsx, imágenes, etc.)
+module.exports.handler = serverless(app, {
+    binary: app.BINARY_MIME_TYPES
+});

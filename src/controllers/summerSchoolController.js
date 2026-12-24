@@ -332,11 +332,13 @@ exports.exportExcel = async (req, res) => {
         ];
 
         xlsx.utils.book_append_sheet(wb, ws, 'Escuela de Verano');
-        const buffer = xlsx.write(wb, { type: 'buffer', bookType: 'xlsx' });
+        const buffer = Buffer.from(xlsx.write(wb, { type: 'buffer', bookType: 'xlsx' }));
 
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         res.setHeader('Content-Disposition', 'attachment; filename="Escuela_Verano_Murano_2027.xlsx"');
-        res.send(buffer);
+        res.setHeader('Content-Length', buffer.length);
+        res.setHeader('Cache-Control', 'no-store');
+        res.status(200).send(buffer);
     } catch (err) {
         console.error('Error exportando Excel Escuela de Verano:', err.message);
         res.status(500).json({ error: 'No se pudo generar la planilla Excel' });

@@ -95,5 +95,15 @@ if (!isServerless && require.main === module) {
     });
 }
 
+const BINARY_MIME_TYPES = [
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/vnd.ms-excel',
+    'application/octet-stream',
+    'application/pdf',
+    'application/zip',
+    'image/*'
+];
+
 module.exports = app;
-module.exports.handler = serverless(app);
+module.exports.BINARY_MIME_TYPES = BINARY_MIME_TYPES;
+module.exports.handler = serverless(app, { binary: BINARY_MIME_TYPES });
