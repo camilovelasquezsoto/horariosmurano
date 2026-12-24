@@ -125,9 +125,30 @@ CREATE TABLE IF NOT EXISTS finance_extras (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- 3. ÍNDICES DE RENDIMIENTO
+-- 3. TABLA DE INSCRIPCIONES ESCUELA DE VERANO
+CREATE TABLE IF NOT EXISTS summer_school_registrations (
+    id SERIAL PRIMARY KEY,
+    full_name VARCHAR(200) NOT NULL,
+    rut VARCHAR(40) NOT NULL,
+    birth_date DATE NOT NULL,
+    phone VARCHAR(50) NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    guardian_phone VARCHAR(50),
+    guardian_email VARCHAR(255),
+    amount NUMERIC(12, 2) NOT NULL DEFAULT 35000,
+    receipt_filename VARCHAR(255),
+    receipt_mime VARCHAR(100),
+    receipt_data TEXT NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'PENDIENTE',
+    notes TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 4. ÍNDICES DE RENDIMIENTO
 CREATE INDEX IF NOT EXISTS idx_finance_months_period ON finance_months(period);
 CREATE INDEX IF NOT EXISTS idx_finance_salaries_period ON finance_salaries(period);
 CREATE INDEX IF NOT EXISTS idx_finance_expenses_period ON finance_expenses(period);
 CREATE INDEX IF NOT EXISTS idx_finance_extras_period ON finance_extras(period);
 CREATE INDEX IF NOT EXISTS idx_finance_extras_type ON finance_extras(movement_type);
+CREATE INDEX IF NOT EXISTS idx_summer_reg_status ON summer_school_registrations(status);
+CREATE INDEX IF NOT EXISTS idx_summer_reg_created ON summer_school_registrations(created_at DESC);

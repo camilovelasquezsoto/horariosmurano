@@ -26,7 +26,8 @@ async function exportDump() {
         'finance_months',
         'finance_salaries',
         'finance_expenses',
-        'finance_extras'
+        'finance_extras',
+        'summer_school_registrations'
     ];
 
     for (const table of tables) {

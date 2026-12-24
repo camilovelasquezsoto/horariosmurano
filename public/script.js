@@ -317,7 +317,7 @@ function showView(v) {
             return;
         }
     }
-    const views = ['main-view', 'auth-view', 'admin-panel-view', 'finance-view'];
+    const views = ['main-view', 'auth-view', 'admin-panel-view', 'finance-view', 'summer-school-view'];
     views.forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.add('hidden');
@@ -865,6 +865,10 @@ async function loadAdminPanel() {
             </details>`;
 
     } catch (e) { toast('Error al cargar panel'); }
+
+    if (typeof loadSummerRegistrations === 'function') {
+        loadSummerRegistrations();
+    }
 }
 
 async function saveTraining() {

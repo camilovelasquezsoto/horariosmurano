@@ -20,7 +20,7 @@ const app = express();
  * - JSON: Permite leer cuerpos de peticiones en formato JSON.
  */
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '6mb' }));
 app.use(express.static('public'));
 
 /**

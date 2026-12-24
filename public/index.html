@@ -63,6 +63,7 @@
             <button onclick="renderList('trainer')">Profesores</button>
             <button onclick="renderTodaySchedule()">📅 Hoy</button>
             <button class="nav-fav-btn" onclick="renderFavorites()">⭐ Favoritos</button>
+            <button class="nav-summer-btn" onclick="openSummerSchoolView()">☀️ Escuela de Verano</button>
             <button id="nav-finanzas-btn" class="nav-finance-btn hidden" onclick="openFinanceModule()">💰 Finanzas</button>
         </div>
         
@@ -180,6 +181,208 @@
         <div id="manage-gyms" style="margin-bottom:8px;"></div>
         <div id="manage-cats" style="margin-bottom:8px;"></div>
         <div id="manage-trainers"></div>
+
+        <hr>
+        <!-- Gestión Inscripciones Escuela de Verano -->
+        <div class="admin-summer-header">
+            <div>
+                <h3>☀️ Inscripciones Escuela de Verano</h3>
+                <p class="admin-summer-sub">Revisa los comprobantes de pago subidos y descarga la planilla completa en Excel (.xlsx).</p>
+            </div>
+            <div class="admin-summer-actions">
+                <button type="button" onclick="loadSummerRegistrations()">🔄 Actualizar</button>
+                <button type="button" class="primary" onclick="downloadSummerExcel()">📥 Descargar Planilla (.xlsx)</button>
+            </div>
+        </div>
+        <div id="admin-summer-stats" class="admin-summer-stats"></div>
+        <div id="admin-summer-list" class="admin-summer-table-wrap">
+            <p style="color:var(--ink-soft); padding:12px 0;">Cargando inscripciones...</p>
+        </div>
+    </div>
+
+    <!-- Modal Ver Comprobante de Pago -->
+    <div id="summer-receipt-modal" class="summer-modal hidden" onclick="if(event.target===this) closeSummerReceiptModal()">
+        <div class="summer-modal-card">
+            <div class="summer-modal-head">
+                <strong id="summer-modal-title">Comprobante de Pago</strong>
+                <button type="button" onclick="closeSummerReceiptModal()">✕</button>
+            </div>
+            <div class="summer-modal-body">
+                <img id="summer-modal-img" src="" alt="Comprobante de pago">
+            </div>
+        </div>
+    </div>
+
+    <!-- VISTA INSCRIPCIÓN ESCUELA DE VERANO 2027 -->
+    <div id="summer-school-view" class="summer-wrap view-anim hidden">
+        <div class="summer-hero">
+            <div class="summer-hero-top">
+                <span class="summer-pill">☀️ Temporada Verano 2027 · Murano Puerto Montt</span>
+                <button type="button" class="btn-finance-back" onclick="showView('main-view')">← Volver a Horarios</button>
+            </div>
+            <h2>Inscripción <em>Escuela de Verano</em></h2>
+            <p>Completa tus datos, realiza la transferencia del ciclo y adjunta la foto de tu comprobante de pago para confirmar tu cupo.</p>
+
+            <div class="summer-info-chips">
+                <div class="summer-chip"><strong>💰 $35.000</strong><span>Valor ciclo (2 semanas)</span></div>
+                <div class="summer-chip"><strong>🗓️ Lun · Mié · Vie</strong><span>09:00 a 10:30 hrs</span></div>
+                <div class="summer-chip"><strong>🏟️ Canchas 1 y 3</strong><span>Centro Deportivo Austral</span></div>
+            </div>
+        </div>
+
+        <!-- Stepper -->
+        <div class="summer-stepper" id="summer-stepper">
+            <button type="button" class="summer-step-ind active" data-step="1" onclick="goSummerStep(1)">
+                <span class="step-num">1</span>
+                <span>Info del Ciclo</span>
+            </button>
+            <button type="button" class="summer-step-ind" data-step="2" onclick="goSummerStep(2)">
+                <span class="step-num">2</span>
+                <span>Datos del Jugador</span>
+            </button>
+            <button type="button" class="summer-step-ind" data-step="3" onclick="goSummerStep(3)">
+                <span class="step-num">3</span>
+                <span>Pago y Comprobante</span>
+            </button>
+        </div>
+
+        <!-- Paso 1: Resumen del Ciclo -->
+        <div id="summer-step-1" class="summer-card">
+            <h3>1. Detalles de la Escuela de Verano</h3>
+            <p class="summer-card-sub">Revisa la información del ciclo antes de completar tu postulación.</p>
+
+            <div class="summer-summary-grid">
+                <div class="summer-summary-item">
+                    <span class="ss-label">Valor único del ciclo</span>
+                    <strong class="ss-val">$35.000 CLP</strong>
+                    <small>Duración: 2 semanas · Sin valores diferenciados</small>
+                </div>
+                <div class="summer-summary-item">
+                    <span class="ss-label">Días y horario</span>
+                    <strong class="ss-val">Lunes, Miércoles y Viernes</strong>
+                    <small>09:00 a 10:30 hrs · Canchas 1 y 3</small>
+                </div>
+                <div class="summer-summary-item">
+                    <span class="ss-label">Recinto</span>
+                    <strong class="ss-val">Centro Deportivo Austral</strong>
+                    <small>Puerto Montt · Club Deportivo Murano</small>
+                </div>
+            </div>
+
+            <div class="summer-actions-end">
+                <button type="button" class="primary" onclick="goSummerStep(2)">Comenzar Inscripción →</button>
+            </div>
+        </div>
+
+        <!-- Paso 2: Datos del Participante y Apoderado -->
+        <div id="summer-step-2" class="summer-card hidden">
+            <h3>2. Cuestionario de Inscripción</h3>
+            <p class="summer-card-sub">Ingresa los datos del participante. Si es menor de 18 años, se requerirá teléfono y correo del apoderado.</p>
+
+            <div class="summer-form-grid">
+                <div class="summer-field summer-field-full">
+                    <label for="ss_full_name">Nombre completo del participante *</label>
+                    <input type="text" id="ss_full_name" placeholder="Ej. Sofía Valentina Pérez Soto" required>
+                </div>
+                <div class="summer-field">
+                    <label for="ss_rut">RUT *</label>
+                    <input type="text" id="ss_rut" placeholder="Ej. 21.345.678-9" required>
+                </div>
+                <div class="summer-field">
+                    <label for="ss_birth_date">Fecha de nacimiento *</label>
+                    <input type="date" id="ss_birth_date" onchange="onSummerBirthDateChange()" required>
+                </div>
+                <div class="summer-field">
+                    <label for="ss_phone">Teléfono participante *</label>
+                    <input type="tel" id="ss_phone" placeholder="+56 9 1234 5678" required>
+                </div>
+                <div class="summer-field">
+                    <label for="ss_email">Correo electrónico participante *</label>
+                    <input type="email" id="ss_email" placeholder="nombre@correo.cl" required>
+                </div>
+            </div>
+
+            <div class="summer-guardian-box" id="ss-guardian-box">
+                <div class="summer-guardian-head">
+                    <strong>👨‍👩‍👧 Datos del Apoderado (Menor de edad)</strong>
+                    <span id="ss-guardian-badge" class="guardian-opt-badge">Opcional si es mayor de 18</span>
+                </div>
+                <div class="summer-form-grid">
+                    <div class="summer-field">
+                        <label for="ss_guardian_phone">Teléfono del apoderado <span id="ss-g-req-1"></span></label>
+                        <input type="tel" id="ss_guardian_phone" placeholder="+56 9 8765 4321">
+                    </div>
+                    <div class="summer-field">
+                        <label for="ss_guardian_email">Correo del apoderado <span id="ss-g-req-2"></span></label>
+                        <input type="email" id="ss_guardian_email" placeholder="apoderado@correo.cl">
+                    </div>
+                </div>
+            </div>
+
+            <div class="summer-actions-between">
+                <button type="button" onclick="goSummerStep(1)">← Atrás</button>
+                <button type="button" class="primary" onclick="validateAndGoStep3()">Continuar al Pago →</button>
+            </div>
+        </div>
+
+        <!-- Paso 3: Transferencia y Foto del Comprobante -->
+        <div id="summer-step-3" class="summer-card hidden">
+            <h3>3. Transferencia y Comprobante de Pago</h3>
+            <p class="summer-card-sub">Transfiere <strong>$35.000</strong> a la cuenta oficial del club y sube la captura o foto del comprobante.</p>
+
+            <div class="summer-bank-card">
+                <div class="summer-bank-head">
+                    <div>
+                        <span class="bank-eyebrow">Datos oficiales de transferencia</span>
+                        <h4>Scotiabank · Cuenta Corriente</h4>
+                    </div>
+                    <button type="button" class="btn-copy-bank" onclick="copySummerBankData()">📋 Copiar Datos</button>
+                </div>
+                <div class="summer-bank-grid">
+                    <div><span>Nombre</span><strong>Murano Puerto Montt</strong></div>
+                    <div><span>RUT</span><strong>65.233.928-K</strong></div>
+                    <div><span>Banco</span><strong>Scotiabank</strong></div>
+                    <div><span>Tipo de cuenta</span><strong>Corriente</strong></div>
+                    <div><span>Número de cuenta</span><strong>992666552</strong></div>
+                    <div><span>Mail</span><strong>puertomonttmurano@gmail.com</strong></div>
+                    <div><span>Monto a transferir</span><strong class="bank-amount">$35.000 (ciclo 2 semanas)</strong></div>
+                </div>
+            </div>
+
+            <div class="summer-upload-box" id="ss-upload-box" onclick="document.getElementById('ss_receipt_file').click()">
+                <input type="file" id="ss_receipt_file" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="handleSummerReceiptSelect(event)">
+                <div id="ss-upload-placeholder">
+                    <div class="upload-icon">📸</div>
+                    <strong>Subir foto del comprobante de pago *</strong>
+                    <p>Toca aquí para seleccionar la imagen (JPG, PNG o WebP)</p>
+                </div>
+                <div id="ss-upload-preview" class="hidden">
+                    <img id="ss-preview-img" src="" alt="Vista previa comprobante">
+                    <div class="upload-preview-meta">
+                        <span id="ss-preview-name"></span>
+                        <button type="button" onclick="event.stopPropagation(); clearSummerReceipt()">Cambiar foto</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="ss-error-msg" class="auth-error-msg hidden"></div>
+
+            <div class="summer-actions-between">
+                <button type="button" onclick="goSummerStep(2)">← Atrás</button>
+                <button type="button" class="primary" id="ss-submit-btn" onclick="submitSummerRegistration()">✅ Enviar Inscripción</button>
+            </div>
+        </div>
+
+        <!-- Paso 4: Confirmación -->
+        <div id="summer-step-done" class="summer-card summer-done-card hidden">
+            <div class="done-icon">🏐✅</div>
+            <h3>¡Inscripción Enviada con Éxito!</h3>
+            <p id="ss-done-summary">Tu inscripción y comprobante fueron recibidos correctamente.</p>
+            <div class="summer-done-actions">
+                <button type="button" onclick="resetSummerForm()">Inscribir otro jugador</button>
+                <button type="button" class="primary" onclick="showView('main-view')">Volver a Horarios</button>
+            </div>
+        </div>
     </div>
 
     <!-- VISTA FINANZAS Y PLAN DE GASTOS (SOLO ADMINISTRADORES) -->
@@ -738,6 +941,10 @@
     <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
     <span>Favoritos</span>
 </button>
+<button class="mob-nav-btn" id="mob-verano" onclick="openSummerSchoolView(); setMobileNav('mob-verano')">
+    <span style="font-size:19px; line-height:22px;">☀️</span>
+    <span>Verano</span>
+</button>
 <button class="mob-nav-btn hidden" id="mob-finanzas" onclick="openFinanceModule(); setMobileNav('mob-finanzas')">
     <span style="font-size:20px; line-height:22px;">💰</span>
     <span>Finanzas</span>
@@ -748,6 +955,7 @@
 <script>document.getElementById('current-year').textContent = new Date().getFullYear();</script>
 <script src="protocols.js?v=1.0"></script>
 <script src="finance.js?v=1.0"></script>
-<script src="script.js?v=7.0"></script>
+<script src="summer.js?v=1.0"></script>
+<script src="script.js?v=8.0"></script>
 </body>
 </html>

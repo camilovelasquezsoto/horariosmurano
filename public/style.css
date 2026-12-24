@@ -3615,3 +3615,448 @@ footer::before {
         padding: 6px 4px;
     }
 }
+
+/* ── ESCUELA DE VERANO 2027: INSCRIPCIÓN Y GESTIÓN ADMIN ── */
+.nav-summer-btn {
+    color: #b45309 !important;
+    background: rgba(251, 191, 36, 0.14) !important;
+    border-color: rgba(217, 119, 6, 0.32) !important;
+}
+
+.nav-summer-btn:hover,
+.nav-summer-btn.active {
+    background: #d97706 !important;
+    border-color: #d97706 !important;
+    color: #ffffff !important;
+}
+
+.summer-wrap {
+    max-width: 880px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.summer-hero {
+    background: radial-gradient(ellipse at 90% 0%, #23306a 0%, var(--navy) 55%, var(--navy-deep) 100%);
+    border-radius: 22px;
+    border-left: 5px solid #f59e0b;
+    color: #ffffff;
+    padding: 26px 28px;
+    box-shadow: var(--shadow-md);
+}
+
+.summer-hero-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.summer-pill {
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #fde68a;
+}
+
+.summer-hero h2 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-style: italic;
+    font-weight: 900;
+    font-size: 2.3rem;
+    line-height: 1;
+    color: #ffffff;
+    margin-bottom: 8px;
+}
+
+.summer-hero h2 em {
+    color: #fbbf24;
+    font-style: italic;
+}
+
+.summer-hero p {
+    color: #dbe3f1;
+    font-size: 0.92rem;
+    margin-bottom: 16px;
+}
+
+.summer-info-chips {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 10px;
+}
+
+.summer-chip {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 14px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.summer-chip strong { font-size: 0.96rem; color: #ffffff; }
+.summer-chip span { font-size: 0.78rem; color: #cbd5e1; }
+
+.summer-stepper {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.summer-step-ind {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 12px;
+    border-radius: 14px;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    color: var(--ink-soft);
+    font-weight: 700;
+    font-size: 0.85rem;
+}
+
+.summer-step-ind .step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 99px;
+    background: var(--paper);
+    color: var(--navy);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.8rem;
+}
+
+.summer-step-ind.active {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #ffffff;
+}
+
+.summer-step-ind.active .step-num {
+    background: var(--orange);
+    color: #ffffff;
+}
+
+.summer-step-ind.completed {
+    border-color: var(--success);
+    color: var(--success);
+}
+
+.summer-step-ind.completed .step-num {
+    background: var(--success);
+    color: #ffffff;
+}
+
+.summer-card {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 24px 26px;
+    box-shadow: var(--shadow-sm);
+}
+
+.summer-card h3 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-style: italic;
+    font-weight: 800;
+    font-size: 1.55rem;
+    color: var(--navy);
+    margin-bottom: 4px;
+}
+
+.summer-card-sub {
+    color: var(--ink-soft);
+    font-size: 0.88rem;
+    margin-bottom: 18px;
+}
+
+.summer-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.summer-summary-item {
+    background: #f8faff;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--orange);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ss-label { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: var(--ink-soft); }
+.ss-val { font-size: 1.1rem; font-weight: 800; color: var(--navy); }
+.summer-summary-item small { font-size: 0.78rem; color: var(--ink-soft); }
+
+.summer-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.summer-field-full { grid-column: 1 / -1; }
+
+.summer-field label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 5px;
+}
+
+.summer-field input { margin-bottom: 0; }
+
+.summer-guardian-box {
+    margin-top: 16px;
+    padding: 16px;
+    border-radius: 14px;
+    background: #f8faff;
+    border: 1px solid var(--line);
+}
+
+.summer-guardian-box.is-minor-required {
+    border-color: rgba(241, 90, 36, 0.45);
+    background: rgba(241, 90, 36, 0.04);
+}
+
+.summer-guardian-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    color: var(--navy);
+}
+
+.guardian-opt-badge {
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 99px;
+    background: var(--paper);
+    color: var(--ink-soft);
+}
+
+.guardian-opt-badge.is-required {
+    background: rgba(241, 90, 36, 0.14);
+    color: #c2410c;
+}
+
+.summer-bank-card {
+    background: #f8faff;
+    border: 1px solid var(--border-bright);
+    border-left: 4px solid var(--sky);
+    border-radius: 16px;
+    padding: 16px 18px;
+    margin-bottom: 18px;
+}
+
+.summer-bank-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.bank-eyebrow { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--sky); }
+.summer-bank-head h4 { font-size: 1.05rem; color: var(--navy); }
+
+.btn-copy-bank {
+    background: #ffffff;
+    border-color: var(--sky);
+    color: #0369a1;
+    padding: 7px 12px;
+    font-size: 0.8rem;
+}
+
+.btn-copy-bank:hover {
+    background: var(--sky);
+    color: #ffffff;
+}
+
+.summer-bank-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px;
+}
+
+.summer-bank-grid div {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.summer-bank-grid span { font-size: 0.72rem; color: var(--ink-soft); }
+.summer-bank-grid strong { font-size: 0.88rem; color: var(--navy); word-break: break-word; }
+.bank-amount { color: var(--success) !important; }
+
+.summer-upload-box {
+    border: 2px dashed var(--border-bright);
+    border-radius: 16px;
+    padding: 24px 18px;
+    text-align: center;
+    background: #fafbfe;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.summer-upload-box:hover {
+    border-color: var(--orange);
+    background: rgba(241, 90, 36, 0.03);
+}
+
+.upload-icon { font-size: 2rem; margin-bottom: 6px; }
+.summer-upload-box strong { display: block; color: var(--navy); margin-bottom: 4px; }
+.summer-upload-box p { font-size: 0.82rem; color: var(--ink-soft); }
+
+#ss-preview-img {
+    max-width: 100%;
+    max-height: 260px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    margin-bottom: 10px;
+}
+
+.upload-preview-meta {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+}
+
+.summer-actions-end {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 18px;
+}
+
+.summer-actions-between {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.summer-done-card { text-align: center; padding: 36px 24px; }
+.done-icon { font-size: 2.8rem; margin-bottom: 10px; }
+.summer-done-actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+}
+
+/* Admin Escuela de Verano */
+.admin-summer-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.admin-summer-sub { font-size: 0.84rem; color: var(--ink-soft); }
+.admin-summer-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.admin-summer-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.ss-stat-pill {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    padding: 5px 12px;
+    border-radius: 99px;
+    font-size: 0.8rem;
+    color: var(--navy);
+}
+
+.ss-stat-pill.st-pend { background: rgba(245, 158, 11, 0.12); color: #92400e; }
+.ss-stat-pill.st-ok { background: rgba(14, 159, 110, 0.12); color: #047857; }
+
+.admin-summer-table-wrap { width: 100%; overflow-x: auto; }
+.ss-cell-sub { font-size: 0.74rem; color: var(--ink-soft); }
+.btn-view-receipt { padding: 6px 10px; font-size: 0.78rem; }
+
+.summer-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 13, 32, 0.78);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 2000;
+}
+
+.summer-modal-card {
+    background: #ffffff;
+    border-radius: 18px;
+    max-width: 640px;
+    width: 100%;
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
+}
+
+.summer-modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px;
+    background: var(--navy);
+    color: #ffffff;
+}
+
+.summer-modal-head button {
+    padding: 4px 10px;
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+}
+
+.summer-modal-body {
+    padding: 16px;
+    text-align: center;
+    max-height: 75vh;
+    overflow: auto;
+}
+
+.summer-modal-body img {
+    max-width: 100%;
+    border-radius: 10px;
+}
+
+@media (max-width: 768px) {
+    .summer-form-grid { grid-template-columns: 1fr; }
+    .summer-step-ind span:last-child { display: none; }
+    .summer-card { padding: 18px 16px; }
+}

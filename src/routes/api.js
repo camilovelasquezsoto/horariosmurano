@@ -14,6 +14,7 @@ const dataController = require('../controllers/dataController');
 const trainingController = require('../controllers/trainingController');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const financeController = require('../controllers/financeController');
+const summerSchoolController = require('../controllers/summerSchoolController');
 
 /**
  * --- RUTAS DE AUTENTICACIÓN ---
@@ -80,5 +81,15 @@ router.delete('/finance/extras/:id', requireAdmin, financeController.deleteExtra
 
 router.get('/finance/year-plan', requireAdmin, financeController.getYearPlan);
 router.post('/finance/year-plan/apply', requireAdmin, financeController.applyToRestOfYear);
+
+/**
+ * --- RUTAS DE ESCUELA DE VERANO (INSCRIPCIÓN PÚBLICA + GESTIÓN ADMIN + XLSX) ---
+ */
+router.post('/summer-school/register', summerSchoolController.register);
+router.get('/summer-school/registrations', requireAdmin, summerSchoolController.getRegistrations);
+router.get('/summer-school/registrations/:id/receipt', requireAdmin, summerSchoolController.getReceipt);
+router.put('/summer-school/registrations/:id', requireAdmin, summerSchoolController.updateRegistration);
+router.delete('/summer-school/registrations/:id', requireAdmin, summerSchoolController.deleteRegistration);
+router.get('/summer-school/export', requireAdmin, summerSchoolController.exportExcel);
 
 module.exports = router;
