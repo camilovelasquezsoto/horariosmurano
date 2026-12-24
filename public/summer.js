@@ -12,6 +12,21 @@ function openSummerSchoolView() {
     document.querySelectorAll('.nav-bar button').forEach(b => b.classList.remove('active'));
     document.querySelector('.nav-summer-btn')?.classList.add('active');
     setMobileNav('mob-verano');
+    const p = (window.location.pathname || '').replace(/\/+$/, '');
+    if (p !== '/verano' && p !== '/escuela-de-verano' && window.history?.replaceState) {
+        window.history.replaceState(null, '', '/verano');
+    }
+}
+
+function copySummerDirectLink() {
+    const url = `${window.location.origin}/verano`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url)
+            .then(() => toast(`🔗 Link copiado: ${url}`))
+            .catch(() => toast(url));
+    } else {
+        toast(url);
+    }
 }
 
 function goSummerStep(step) {

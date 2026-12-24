@@ -9,6 +9,17 @@
   to = "/.netlify/functions/api/:splat"
   status = 200
 
+# Enlace directo a Escuela de Verano
+[[redirects]]
+  from = "/verano"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/escuela-de-verano"
+  to = "/index.html"
+  status = 200
+
 # Compatibilidad automática de imágenes comprimidas WebP con rutas .png almacenadas en BD
 [[redirects]]
   from = "/fotos_categorias/:file.png"

@@ -6,6 +6,7 @@
  * como una función serverless para despliegues en Netlify o Vercel.
  */
 
+const path = require('path');
 const express = require('express');
 const serverless = require('serverless-http');
 const cors = require('cors');
@@ -22,6 +23,11 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: '6mb' }));
 app.use(express.static('public'));
+
+// Enlaces directos a Escuela de Verano
+app.get(['/verano', '/escuela-de-verano'], (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
 
 /**
  * RUTAS

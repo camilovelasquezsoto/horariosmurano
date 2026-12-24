@@ -324,6 +324,16 @@ function showView(v) {
     });
     const target = document.getElementById(v);
     if (target) target.classList.remove('hidden');
+    if (v === 'main-view') {
+        const listEl = document.getElementById('list-container');
+        if (listEl && !listEl.innerHTML.trim()) {
+            renderList('gym');
+        }
+        const p = (window.location.pathname || '').replace(/\/+$/, '');
+        if ((p === '/verano' || p === '/escuela-de-verano' || window.location.hash === '#verano') && window.history?.replaceState) {
+            window.history.replaceState(null, '', '/');
+        }
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -1589,12 +1599,24 @@ async function renderFavorites() {
     } catch (e) { toast('Error al cargar favoritos'); }
 }
 
+function isSummerDirectRoute() {
+    const path = (window.location.pathname || '').replace(/\/+$/, '').toLowerCase();
+    const hash = (window.location.hash || '').toLowerCase();
+    const vista = new URLSearchParams(window.location.search || '').get('vista');
+    return path === '/verano'
+        || path === '/escuela-de-verano'
+        || hash === '#verano'
+        || hash === '#escuela-de-verano'
+        || vista === 'verano';
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     updateUI();
-    renderList('gym');
-    // Inicialización de finanzas pausada temporalmente:
-    // initCartolaDropZone();
-    // initSyncAthletesDropZone();
+    if (isSummerDirectRoute() && typeof openSummerSchoolView === 'function') {
+        openSummerSchoolView();
+    } else {
+        renderList('gym');
+    }
 });
 
 // ── ACCESIBILIDAD Y CIERRE DE MODALES (TECLA ESC Y CLICS EXTERNOS) ──

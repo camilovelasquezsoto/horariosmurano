@@ -191,6 +191,7 @@
                 <p class="admin-summer-sub">Revisa los comprobantes de pago subidos y descarga la planilla completa en Excel (.xlsx).</p>
             </div>
             <div class="admin-summer-actions">
+                <button type="button" onclick="copySummerDirectLink()">🔗 Copiar Link</button>
                 <button type="button" onclick="loadSummerRegistrations()">🔄 Actualizar</button>
                 <button type="button" class="primary" onclick="downloadSummerExcel()">📥 Descargar Planilla (.xlsx)</button>
             </div>
@@ -219,7 +220,10 @@
         <div class="summer-hero">
             <div class="summer-hero-top">
                 <span class="summer-pill">☀️ Temporada Verano 2027 · Murano Puerto Montt</span>
-                <button type="button" class="btn-finance-back" onclick="showView('main-view')">← Volver a Horarios</button>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="btn-finance-back" onclick="copySummerDirectLink()">🔗 Compartir Link</button>
+                    <button type="button" class="btn-finance-back" onclick="showView('main-view')">← Volver a Horarios</button>
+                </div>
             </div>
             <h2>Inscripción <em>Escuela de Verano</em></h2>
             <p>Completa tus datos, realiza la transferencia del ciclo y adjunta la foto de tu comprobante de pago para confirmar tu cupo.</p>
@@ -956,7 +960,7 @@
 <script>document.getElementById('current-year').textContent = new Date().getFullYear();</script>
 <script src="protocols.js?v=1.0"></script>
 <script src="finance.js?v=1.0"></script>
-<script src="summer.js?v=1.0"></script>
-<script src="script.js?v=8.1"></script>
+<script src="summer.js?v=1.1"></script>
+<script src="script.js?v=8.2"></script>
 </body>
 </html>
