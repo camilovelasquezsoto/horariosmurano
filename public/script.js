@@ -5,8 +5,13 @@
 const API_BASE_URL = '/api';
 
 const days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
-const baseTimeSlots = ["16:00", "17:30", "19:00", "20:30"];
+// Bloques por defecto si no hay datos (la grilla se construye dinámicamente según los entrenamientos)
+const baseTimeSlots = ["09:00", "10:30", "12:00", "17:30", "19:00", "20:30"];
+const BLOCK_MINUTES = 90;
 const timeMap = {
+    "09:00": "09:00–10:30",
+    "10:30": "10:30–12:00",
+    "12:00": "12:00–13:30",
     "16:00": "16:00–17:30",
     "16:30": "16:30–17:30",
     "17:30": "17:30–19:00",
@@ -52,6 +57,67 @@ function formatExactTimeRange(startTime, endTime) {
     return timeMap[start] || start;
 }
 
+function timeToMinutes(t) {
+    const [h, m] = String(t || '0:0').slice(0, 5).split(':').map(Number);
+    return (h || 0) * 60 + (m || 0);
+}
+
+function minutesToTime(mins) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+/** Hora de término estándar de un bloque de la grilla */
+function getSlotDefaultEnd(slot) {
+    const label = timeMap[slot];
+    if (label && label.includes('–')) return label.split('–')[1];
+    return minutesToTime(timeToMinutes(slot) + BLOCK_MINUTES);
+}
+
+/** Etiqueta visible de un bloque (ej. "09:00–10:30") */
+function getSlotLabel(slot) {
+    return timeMap[slot] || `${slot}–${getSlotDefaultEnd(slot)}`;
+}
+
+/** ¿El entrenamiento tiene un horario distinto al bloque estándar? (ej. Minivóley 10:30–11:30) */
+function hasCustomTime(t) {
+    const start = String(t.start_time || '').slice(0, 5);
+    const slot = mapStartTimeToGridSlot(start);
+    if (start !== slot) return true;
+    const end = t.end_time ? String(t.end_time).slice(0, 5) : '';
+    return Boolean(end) && end !== getSlotDefaultEnd(slot);
+}
+
+/**
+ * Construye las filas de la grilla según los entrenamientos existentes.
+ * Devuelve bloques ordenados e inserta una fila de "Break" cuando hay
+ * un hueco largo entre bloques (ej. verano: 13:30 – 17:30).
+ */
+function buildScheduleRows(trs) {
+    const slotSet = new Set((trs || []).map(t => mapStartTimeToGridSlot(t.start_time)).filter(Boolean));
+    const slots = slotSet.size > 0
+        ? [...slotSet].sort((a, b) => timeToMinutes(a) - timeToMinutes(b))
+        : [...baseTimeSlots];
+
+    const rows = [];
+    slots.forEach((slot, i) => {
+        if (i > 0) {
+            const prevEnd = timeToMinutes(getSlotDefaultEnd(slots[i - 1]));
+            const gap = timeToMinutes(slot) - prevEnd;
+            if (gap >= 60) {
+                rows.push({ type: 'break', from: minutesToTime(prevEnd), to: slot });
+            }
+        }
+        rows.push({ type: 'slot', slot });
+    });
+    return rows;
+}
+
+function getBreakLabel(row) {
+    return `☀️ Break ${row.from} – ${row.to}`;
+}
+
 const DEFAULT_IMAGE          = '/logomurano.png';                                     // fallback global
 const DEFAULT_IMAGE_CAT      = '/fotos_categorias/imagenpredeterminada.webp';         // categorías sin foto
 const DEFAULT_IMAGE_TRAINER  = '/profesores/fotopredeterminadaprofe.webp';            // entrenadores sin foto
@@ -90,6 +156,7 @@ async function authFetch(path, options = {}) {
 
 // Descripciones y rangos de edad por categoría
 const CATEGORY_DESCRIPTIONS = {
+    'Escuela de Verano': 'Escuela de Verano · Profesor por definir',
     'Minivoley':    'Mini Voley · Iniciación formativa',
     'Mini Voley':   'Mini Voley · Iniciación formativa',
     'U12 G1 Damas': 'Sub 12 Grupo 1 · Damas',
@@ -108,6 +175,8 @@ const CATEGORY_DESCRIPTIONS = {
     'U16 Varones':  'Sub 16 · Varones',
     'U16 VARONES':  'Sub 16 · Varones',
     'U18 Damas':    'Sub 18 · Damas',
+    'U18 G1 Damas': 'Sub 18 Grupo 1 · Damas',
+    'U18 G2 Damas': 'Sub 18 Grupo 2 · Damas',
     'U18 DAMAS':    'Sub 18 · Damas',
     'U18 Varones':  'Sub 18 · Varones',
     'U18 VARONES':  'Sub 18 · Varones',
@@ -126,6 +195,7 @@ function simplifyGymName(name) {
 /** Badge de género/tipo para tarjetas de categoría */
 function getCategoryBadge(name) {
     const n = (name || '').toUpperCase();
+    if (n.includes('ESCUELA'))                      return '<span class="cat-badge badge-summer">☀️ Escuela de Verano</span>';
     if (n.includes('MINI'))                         return '<span class="cat-badge badge-mini">🏐 Mini Voley</span>';
     if (n.includes('MASTER'))                       return '<span class="cat-badge badge-master">⭐ Máster · Damas</span>';
     if (n.startsWith('TC') && n.includes('DAMA'))   return '<span class="cat-badge badge-damas">🏆 TC · Damas</span>';
@@ -138,6 +208,7 @@ function getCategoryBadge(name) {
 /** Detecta género/grupo para atributo data-gender */
 function getCategoryGender(name) {
     const n = (name || '').toUpperCase();
+    if (n.includes('ESCUELA')) return 'summer';
     if (n.includes('MINI'))   return 'mini';
     if (n.includes('MASTER')) return 'master';
     if (n.includes('DAMA'))   return 'damas';
@@ -179,6 +250,7 @@ function filterCardsByText(query) {
 /** Clase CSS de color según género/tipo del evento */
 function getEventGenderClass(categoryName) {
     const n = (categoryName || '').toUpperCase();
+    if (n.includes('ESCUELA')) return 'ev-summer';
     if (n.includes('MINI'))   return 'ev-mini';
     if (n.includes('MASTER')) return 'ev-master';
     if (n.startsWith('TC'))   return 'ev-tc';
@@ -189,6 +261,7 @@ function getEventGenderClass(categoryName) {
 
 function getFullWeekPillClass(categoryName) {
     const n = (categoryName || '').toUpperCase();
+    if (n.includes('ESCUELA')) return 'fw-pill-summer';
     if (n.includes('MINI'))   return 'fw-pill-mini';
     if (n.includes('MASTER')) return 'fw-pill-master';
     if (n.startsWith('TC'))   return 'fw-pill-tc';
@@ -311,16 +384,21 @@ async function renderList(type) {
 
         document.getElementById('global-map-wrapper').classList.add('hidden');
 
-        // Barra de filtros y búsqueda para categorías y profesores
+        // Barra de filtros y búsqueda para categorías y profesores (filtros según categorías existentes)
+        const presentGenders = new Set(type === 'cat' ? data.map(c => getCategoryGender(c.name)) : []);
+        const catFilterDefs = [
+            ['damas', '♀ Damas'],
+            ['varones', '♂ Varones'],
+            ['mini', '🏐 Mini'],
+            ['summer', '☀️ Escuela'],
+            ['master', '⭐ Máster']
+        ].filter(([g]) => presentGenders.has(g));
         const toolsBar = type === 'cat' ? `
         <div class="list-tools-bar">
             <div class="filter-bar" style="padding:0;">
                 <span class="filter-label">Filtrar:</span>
                 <button class="filter-btn active" onclick="filterCategories('all', this)">Todos</button>
-                <button class="filter-btn" onclick="filterCategories('damas', this)">♀ Damas</button>
-                <button class="filter-btn" onclick="filterCategories('varones', this)">♂ Varones</button>
-                <button class="filter-btn" onclick="filterCategories('mini', this)">🏐 Mini</button>
-                <button class="filter-btn" onclick="filterCategories('master', this)">⭐ Máster</button>
+                ${catFilterDefs.map(([g, lbl]) => `<button class="filter-btn" onclick="filterCategories('${g}', this)">${lbl}</button>`).join('')}
             </div>
             <div class="list-search-box">
                 <input type="text" class="list-search-input" placeholder="🔍 Buscar categoría o profesor..." oninput="filterCardsByText(this.value)">
@@ -345,8 +423,8 @@ async function renderList(type) {
                     : resolveAssetUrl(item.image_url, DEFAULT_IMAGE);
             const badge  = type === 'cat' ? getCategoryBadge(item.name) : '';
             const desc   = type === 'cat' ? (CATEGORY_DESCRIPTIONS[item.name] || '') : '';
-            const coachLine = type === 'cat' && item.trainer_name
-                ? `<div class="card-coach-tag">🏐 ${escapeHtml(item.trainer_name)}</div>`
+            const coachLine = type === 'cat'
+                ? `<div class="card-coach-tag">🏐 ${escapeHtml(item.trainer_name || 'Profesor por definir')}</div>`
                 : '';
             const gender = type === 'cat' ? getCategoryGender(item.name) : 'all';
             const searchMeta = escapeHtml(`${item.name || ''} ${item.trainer_name || ''}`);
@@ -419,7 +497,7 @@ function renderGymComplex(gyms) {
         const courtNum = gym.name.split(' - ')[0]; // "Cancha 1"
         const key = safeKey(gym.id);
         return `
-        <button class="court-btn" id="court-btn-${key}"
+        <button class="court-btn" id="court-btn-${key}" data-gym-id="${gym.id}" data-action="Ver Horarios"
             onclick="toggleGymSchedule(this, ${gym.id}, '${escQ(courtNum)}', '${key}')">
             <span class="court-number">${courtNum.replace(/\D/g, '')}</span>
             <div class="court-btn-info">
@@ -448,12 +526,12 @@ function renderGymComplex(gyms) {
             </div>
         </div>
         <div class="complex-courts">
-            <button class="court-btn court-btn-all" id="court-btn-all"
+            <button class="court-btn court-btn-all" id="court-btn-all" data-action="Ver Semana"
                 onclick="toggleFullWeekSchedule(this)">
                 <span class="court-number">📅</span>
                 <div class="court-btn-info">
                     <span class="court-label">Semana Completa</span>
-                    <span class="court-action">Ver 3 Canchas</span>
+                    <span class="court-action">Ver Semana</span>
                 </div>
                 <span class="court-chevron">›</span>
             </button>
@@ -464,13 +542,42 @@ function renderGymComplex(gyms) {
             <div id="complex-sched-content"></div>
         </div>
     </div>`;
+
+    markFreeCourts();
+}
+
+/** Marca las canchas sin entrenamientos como "Libre" (ej. Cancha 2 en verano) */
+async function markFreeCourts() {
+    try {
+        const trs = await cachedFetch('/trainings/all');
+        const usedGymIds = new Set(trs.map(t => String(t.gym_id)));
+        document.querySelectorAll('.court-btn[data-gym-id]').forEach(btn => {
+            const isFree = !usedGymIds.has(String(btn.dataset.gymId));
+            btn.classList.toggle('court-free', isFree);
+            btn.dataset.action = isFree ? 'Libre esta temporada' : 'Ver Horarios';
+            if (!btn.classList.contains('active')) {
+                const act = btn.querySelector('.court-action');
+                if (act) act.textContent = btn.dataset.action;
+            }
+        });
+        const usedCount = document.querySelectorAll('.court-btn[data-gym-id]:not(.court-free)').length;
+        const allBtn = document.getElementById('court-btn-all');
+        if (allBtn && usedCount > 0) {
+            allBtn.dataset.action = `Ver ${usedCount} ${usedCount === 1 ? 'Cancha' : 'Canchas'}`;
+            if (!allBtn.classList.contains('active')) {
+                allBtn.querySelector('.court-action').textContent = allBtn.dataset.action;
+            }
+        }
+    } catch (e) {
+        // Sin conexión: se mantienen las etiquetas por defecto
+    }
 }
 
 function resetComplexButtons() {
     document.querySelectorAll('.court-btn').forEach(b => {
         b.classList.remove('active');
         const act = b.querySelector('.court-action');
-        if (act) act.textContent = b.id === 'court-btn-all' ? 'Ver 3 Canchas' : 'Ver Horarios';
+        if (act) act.textContent = b.dataset.action || (b.id === 'court-btn-all' ? 'Ver Semana' : 'Ver Horarios');
         const chev = b.querySelector('.court-chevron');
         if (chev) chev.textContent = '›';
     });
@@ -492,15 +599,20 @@ async function toggleFullWeekSchedule(btn) {
 
     try {
         const trs = await cachedFetch('/trainings/all');
+        const presentGenders = new Set(trs.map(t => getCategoryGender(t.category_name)));
+        const weekFilterDefs = [
+            ['damas', '♀ Damas'],
+            ['varones', '♂ Varones'],
+            ['mini', '🏐 Mini'],
+            ['summer', '☀️ Escuela'],
+            ['master', '⭐ Máster']
+        ].filter(([g]) => presentGenders.has(g));
         header.innerHTML = `
             <div class="complex-sched-title" style="justify-content:space-between; flex-wrap:wrap; gap:10px;">
                 <span><span class="court-dot"></span> Programación Semanal · Centro Deportivo Austral</span>
                 <div class="filter-bar" style="padding:0;">
                     <button class="filter-btn active" onclick="filterFullWeekMatrix('all', this)">Todas</button>
-                    <button class="filter-btn" onclick="filterFullWeekMatrix('damas', this)">♀ Damas</button>
-                    <button class="filter-btn" onclick="filterFullWeekMatrix('varones', this)">♂ Varones</button>
-                    <button class="filter-btn" onclick="filterFullWeekMatrix('mini', this)">🏐 Mini</button>
-                    <button class="filter-btn" onclick="filterFullWeekMatrix('master', this)">⭐ Máster</button>
+                    ${weekFilterDefs.map(([g, lbl]) => `<button class="filter-btn" onclick="filterFullWeekMatrix('${g}', this)">${lbl}</button>`).join('')}
                 </div>
             </div>`;
         content.innerHTML = generateFullWeekMatrixHTML(trs);
@@ -512,7 +624,7 @@ async function toggleFullWeekSchedule(btn) {
 
         schedule.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } catch (e) {
-        btn.querySelector('.court-action').textContent = 'Ver 3 Canchas';
+        btn.querySelector('.court-action').textContent = btn.dataset.action || 'Ver Semana';
         toast('Error al cargar semana completa');
     }
 }
@@ -536,12 +648,15 @@ function generateFullWeekMatrixHTML(trs) {
         </div>`;
     }
 
-    const slots = [...baseTimeSlots];
-    if (trs.some(t => mapStartTimeToGridSlot(t.start_time) === '22:00')) {
-        slots.push('22:00');
-    }
-
-    const courts = ['Cancha 1', 'Cancha 2', 'Cancha 3'];
+    const scheduleRows = buildScheduleRows(trs);
+    const allCourts = ['Cancha 1', 'Cancha 2', 'Cancha 3'];
+    const activeCourtSet = new Set(trs.map(t => simplifyGymName(t.gym_name).toLowerCase()));
+    const courts = allCourts.filter(c => activeCourtSet.has(c.toLowerCase()));
+    const visibleCourts = courts.length > 0 ? courts : allCourts;
+    const freeCourts = allCourts.filter(c => !activeCourtSet.has(c.toLowerCase()));
+    const colCount = 1 + days.length * visibleCourts.length;
+    const hasSummerSchool = trs.some(t => getCategoryGender(t.category_name) === 'summer');
+    const hasMaster = trs.some(t => getCategoryGender(t.category_name) === 'master');
 
     let html = `
     <div class="fw-legend">
@@ -549,25 +664,32 @@ function generateFullWeekMatrixHTML(trs) {
         <span class="fw-legend-item"><span class="fw-legend-dot" style="background:#60a5fa;"></span>Varones</span>
         <span class="fw-legend-item"><span class="fw-legend-dot" style="background:#4ade80;"></span>Minivoley</span>
         <span class="fw-legend-item"><span class="fw-legend-dot" style="background:#ff784e;"></span>Todo Competidor (TC)</span>
-        <span class="fw-legend-item"><span class="fw-legend-dot" style="background:#fbbf24;"></span>Máster</span>
+        ${hasSummerSchool ? `<span class="fw-legend-item"><span class="fw-legend-dot" style="background:#eab308;"></span>Escuela de Verano</span>` : ''}
+        ${hasMaster ? `<span class="fw-legend-item"><span class="fw-legend-dot" style="background:#fbbf24;"></span>Máster</span>` : ''}
+        ${freeCourts.length > 0 ? `<span class="fw-free-badge">ℹ️ ${freeCourts.join(', ')} libre esta temporada</span>` : ''}
     </div>
     <div class="full-week-wrap">
-        <table class="full-week-table">
+        <table class="full-week-table ${visibleCourts.length <= 2 ? 'fw-compact-2courts' : ''}">
             <thead>
                 <tr class="fw-days-row">
                     <th class="fw-time-col" rowspan="2">Horario</th>
-                    ${days.map(d => `<th colspan="3">${d}</th>`).join('')}
+                    ${days.map(d => `<th colspan="${visibleCourts.length}">${d}</th>`).join('')}
                 </tr>
                 <tr class="fw-courts-row">
-                    ${days.map(() => courts.map(c => `<th>${c}</th>`).join('')).join('')}
+                    ${days.map(() => visibleCourts.map(c => `<th>${c}</th>`).join('')).join('')}
                 </tr>
             </thead>
             <tbody>`;
 
-    slots.forEach(slot => {
-        html += `<tr><td class="fw-time-col">${timeMap[slot] || slot}</td>`;
+    scheduleRows.forEach(row => {
+        if (row.type === 'break') {
+            html += `<tr class="fw-break-row"><td colspan="${colCount}">${getBreakLabel(row)}</td></tr>`;
+            return;
+        }
+        const slot = row.slot;
+        html += `<tr><td class="fw-time-col">${getSlotLabel(slot)}</td>`;
         days.forEach(day => {
-            courts.forEach(court => {
+            visibleCourts.forEach(court => {
                 const matches = trs.filter(t =>
                     t.day_of_week === day &&
                     mapStartTimeToGridSlot(t.start_time) === slot &&
@@ -579,14 +701,12 @@ function generateFullWeekMatrixHTML(trs) {
                     const pills = matches.map(match => {
                         const pillClass = getFullWeekPillClass(match.category_name);
                         const g = getCategoryGender(match.category_name);
-                        const mappedSlot = mapStartTimeToGridSlot(match.start_time);
-                        const exactTime = String(match.start_time || '').slice(0, 5);
-                        const showExact = exactTime !== mappedSlot || Boolean(match.end_time);
-                        const exactLabel = showExact ? formatExactTimeRange(match.start_time, match.end_time) : '';
-                        const tip = `${match.category_name} · ${match.trainer_name || 'Sin profesor'} (${court}) · Clic para ver categoría`;
+                        const custom = hasCustomTime(match);
+                        const exactLabel = custom ? formatExactTimeRange(match.start_time, match.end_time) : '';
+                        const tip = `${match.category_name} · ${match.trainer_name || 'Profesor por definir'} (${court}) · Clic para ver categoría`;
                         return `<button type="button" class="fw-pill fw-pill-clickable ${pillClass}" data-gender="${g}" title="${escapeHtml(tip)}" onclick="jumpToCategory('${match.category_id}')">
                             <span>${escapeHtml(match.category_name)}</span>
-                            ${exactLabel && exactTime !== mappedSlot ? `<span class="fw-pill-time">${exactLabel}</span>` : ''}
+                            ${exactLabel ? `<span class="fw-pill-time">${exactLabel}</span>` : ''}
                         </button>`;
                     }).join('');
                     html += `<td><div class="fw-cell-stack">${pills}</div></td>`;
@@ -748,8 +868,12 @@ async function loadAdminPanel() {
 }
 
 async function saveTraining() {
-    const startVal = document.getElementById('t_start').value;
+    const rawVal = document.getElementById('t_start').value;
+    const [startVal, explicitEnd] = rawVal.split('|');
     const endMap = {
+        '09:00': '10:30',
+        '10:30': '12:00',
+        '12:00': '13:30',
         '16:00': '17:30',
         '16:30': '17:30',
         '17:30': '19:00',
@@ -763,7 +887,7 @@ async function saveTraining() {
         category_id: document.getElementById('t_cat').value,
         day_of_week: document.getElementById('t_day').value,
         start_time: startVal,
-        end_time: endMap[startVal] || null
+        end_time: explicitEnd || endMap[startVal] || null
     };
     const res = await authFetch('/trainings', {
         method: 'POST',
@@ -1135,9 +1259,8 @@ function renderEventCard(t, viewType = 'gym') {
     const gymShort    = simplifyGymName(t.gym_name);
     const genderClass = getEventGenderClass(t.category_name);
     const exactStart  = String(t.start_time || '').slice(0, 5);
-    const mappedSlot  = mapStartTimeToGridSlot(exactStart);
-    const showExactChip = exactStart !== mappedSlot || Boolean(t.end_time);
-    const exactChipText = showExactChip ? formatExactTimeRange(exactStart, t.end_time) : '';
+    const customTime  = hasCustomTime(t);
+    const exactChipText = customTime ? formatExactTimeRange(exactStart, t.end_time) : '';
 
     let titulo, subtitulo;
     switch (viewType) {
@@ -1147,7 +1270,7 @@ function renderEventCard(t, viewType = 'gym') {
             break;
         case 'cat':
             titulo    = gymShort || 'Cancha';
-            subtitulo = t.trainer_name || 'Sin profesor';
+            subtitulo = t.trainer_name || 'Por definir';
             break;
         case 'fav':
             titulo    = t.category_name || 'Entrenamiento';
@@ -1155,12 +1278,12 @@ function renderEventCard(t, viewType = 'gym') {
             break;
         default: // 'gym'
             titulo    = t.category_name || 'Entrenamiento';
-            subtitulo = t.trainer_name || 'Sin profesor';
+            subtitulo = t.trainer_name || 'Por definir';
     }
 
     return `
         <div class="event-card ${genderClass}">
-            ${exactChipText && exactStart !== mappedSlot ? `<div class="ev-time-chip">🕒 ${exactChipText}</div>` : ''}
+            ${exactChipText ? `<div class="ev-time-chip">🕒 ${exactChipText}</div>` : ''}
             <div class="ev-title">${escapeHtml(titulo)}</div>
             ${subtitulo ? `<div class="ev-trainer">${escapeHtml(subtitulo)}</div>` : ''}
             <div class="ev-actions">
@@ -1177,22 +1300,24 @@ function generateGridHTML(trs, viewType = 'gym') {
     if (!trs || trs.length === 0) {
         return `<div class="empty-schedule">
             <span class="empty-icon">🏐</span>
-            <p class="empty-title">Horarios próximamente</p>
-            <p class="empty-sub">Los entrenamientos de esta categoría aún no tienen horario asignado.</p>
+            <p class="empty-title">Libre esta temporada</p>
+            <p class="empty-sub">No hay entrenamientos asignados en este espacio por el momento.</p>
         </div>`;
     }
 
-    const slots = [...baseTimeSlots];
-    if (trs.some(t => mapStartTimeToGridSlot(t.start_time) === '22:00')) {
-        slots.push('22:00');
-    }
+    const scheduleRows = buildScheduleRows(trs);
 
     let html = `<div class="schedule-grid">`;
     html += `<div class="cell header">Hora</div>`;
     days.forEach(d => html += `<div class="cell header">${d.substring(0,3)}</div>`);
 
-    slots.forEach(slot => {
-        html += `<div class="cell time-label">${timeMap[slot]}</div>`;
+    scheduleRows.forEach(row => {
+        if (row.type === 'break') {
+            html += `<div class="grid-break-row">${getBreakLabel(row)}</div>`;
+            return;
+        }
+        const slot = row.slot;
+        html += `<div class="cell time-label">${getSlotLabel(slot)}</div>`;
         days.forEach(d => {
             const matches = trs.filter(t => t.day_of_week === d && mapStartTimeToGridSlot(t.start_time) === slot);
             html += `<div class="cell">${matches.map(t => renderEventCard(t, viewType)).join('')}</div>`;
@@ -1369,10 +1494,7 @@ async function renderTodaySchedule(selectedDay) {
         const all = await cachedFetch('/trainings/all');
         const dayTrainings = all.filter(t => t.day_of_week === dayName);
 
-        const slots = [...baseTimeSlots];
-        if (dayTrainings.some(t => mapStartTimeToGridSlot(t.start_time) === '22:00')) {
-            slots.push('22:00');
-        }
+        const scheduleRows = buildScheduleRows(dayTrainings);
 
         const dayButtonsHtml = days.map(d => {
             const isToday = d === todayReal && [1,2,3,4,5].includes(new Date().getDay());
@@ -1383,7 +1505,11 @@ async function renderTodaySchedule(selectedDay) {
 
         const blocksHtml = dayTrainings.length === 0
             ? `<div class="empty-schedule"><span class="empty-icon">🏐</span><p class="empty-title">Sin entrenamientos</p><p class="empty-sub">No hay entrenamientos programados para ${dayName}.</p></div>`
-            : slots.map(slot => {
+            : scheduleRows.map(row => {
+                if (row.type === 'break') {
+                    return `<div class="today-break-banner">${getBreakLabel(row)}</div>`;
+                }
+                const slot = row.slot;
                 const items = dayTrainings.filter(t => mapStartTimeToGridSlot(t.start_time) === slot);
                 if (items.length === 0) return '';
                 items.sort((a, b) => simplifyGymName(a.gym_name).localeCompare(simplifyGymName(b.gym_name)));
@@ -1391,13 +1517,13 @@ async function renderTodaySchedule(selectedDay) {
                 return `
                 <div class="today-slot-group">
                     <div class="today-slot-header">
-                        <span>🕒 ${timeMap[slot] || slot}</span>
+                        <span>🕒 ${getSlotLabel(slot)}</span>
                         <small>${items.length} ${items.length === 1 ? 'entrenamiento' : 'entrenamientos'}</small>
                     </div>
                     <div class="today-cards-grid">
                         ${items.map(t => {
                             const genderClass = getEventGenderClass(t.category_name);
-                            const exact = formatExactTimeRange(t.start_time);
+                            const exact = formatExactTimeRange(t.start_time, t.end_time);
                             const gymShort = simplifyGymName(t.gym_name);
                             return `
                             <div class="event-card today-item-card ${genderClass}" onclick="jumpToCategory('${t.category_id}')">
@@ -1406,7 +1532,7 @@ async function renderTodaySchedule(selectedDay) {
                                     <span class="ev-time-chip">${exact}</span>
                                 </div>
                                 <div class="ev-title">${escapeHtml(t.category_name)}</div>
-                                <div class="ev-trainer">🏐 ${escapeHtml(t.trainer_name || 'Sin profesor')}</div>
+                                <div class="ev-trainer">🏐 ${escapeHtml(t.trainer_name || 'Por definir')}</div>
                             </div>`;
                         }).join('')}
                     </div>

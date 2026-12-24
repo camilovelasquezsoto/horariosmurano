@@ -3502,3 +3502,116 @@ footer::before {
     .f-panel-card { padding: 16px; }
     .tier-inputs { grid-template-columns: 1fr; }
 }
+
+/* ── ADAPTACIÓN HORARIO DE VERANO 2027 (09:00–22:00 + BREAK + CANCHA LIBRE) ── */
+.badge-summer {
+    background: rgba(234, 179, 8, 0.14);
+    border-color: rgba(202, 138, 4, 0.36);
+    color: #92400e;
+}
+
+.event-card.ev-summer {
+    background: rgba(234, 179, 8, 0.12);
+    border-left-color: #eab308;
+}
+
+.event-card.ev-summer .ev-title {
+    color: #854d0e;
+}
+
+.fw-pill-summer {
+    background: rgba(234, 179, 8, 0.14);
+    border-color: rgba(202, 138, 4, 0.36);
+    color: #854d0e;
+}
+
+.fw-free-badge {
+    margin-left: auto;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #0369a1;
+    background: rgba(45, 143, 216, 0.10);
+    border: 1px solid rgba(45, 143, 216, 0.28);
+    padding: 3px 10px;
+    border-radius: 99px;
+}
+
+.full-week-table.fw-compact-2courts {
+    min-width: 900px;
+}
+
+.full-week-table.fw-compact-2courts .fw-pill {
+    min-height: 40px;
+    padding: 5px 6px;
+    font-size: 0.74rem;
+}
+
+.fw-break-row td {
+    background: linear-gradient(90deg, rgba(251, 191, 36, 0.14), rgba(241, 90, 36, 0.08), rgba(251, 191, 36, 0.14));
+    color: #92400e;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800;
+    font-size: 0.84rem;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    padding: 7px 10px !important;
+    border-top: 1px dashed rgba(217, 119, 6, 0.45) !important;
+    border-bottom: 1px dashed rgba(217, 119, 6, 0.45) !important;
+}
+
+.grid-break-row {
+    grid-column: 1 / -1;
+    background: linear-gradient(90deg, rgba(251, 191, 36, 0.14), rgba(241, 90, 36, 0.08), rgba(251, 191, 36, 0.14));
+    color: #92400e;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800;
+    font-size: 0.85rem;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    text-align: center;
+    padding: 7px 12px;
+    border-top: 1px dashed rgba(217, 119, 6, 0.4);
+    border-bottom: 1px dashed rgba(217, 119, 6, 0.4);
+}
+
+.today-break-banner {
+    background: linear-gradient(90deg, rgba(251, 191, 36, 0.15), rgba(241, 90, 36, 0.09));
+    border: 1px dashed rgba(217, 119, 6, 0.45);
+    color: #92400e;
+    border-radius: 14px;
+    padding: 10px 18px;
+    text-align: center;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800;
+    font-size: 1rem;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+}
+
+.court-btn.court-free {
+    opacity: 0.72;
+    background: #fafbfe;
+}
+
+.court-btn.court-free .court-number {
+    background: #e2e8f0;
+    color: #475569;
+}
+
+.court-btn.court-free .court-action {
+    color: #0369a1;
+    font-weight: 600;
+}
+
+/* Ajuste compacto para grillas con 6 bloques diarios (09:00–22:00) */
+.schedule-grid .cell {
+    min-height: 66px;
+    padding: 8px 6px;
+}
+
+@media (max-width: 768px) {
+    .schedule-grid .cell {
+        min-height: 54px;
+        padding: 6px 4px;
+    }
+}

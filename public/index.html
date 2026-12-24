@@ -44,13 +44,14 @@
             <div class="hero-stripe-sky" aria-hidden="true"></div>
             <div class="murano-hero-inner">
                 <div>
-                    <div class="hero-eyebrow">Temporada 2026 · Centro Deportivo Austral</div>
+                    <div class="hero-eyebrow">Verano 2027 · Centro Deportivo Austral</div>
                     <h2 class="hero-title">Horarios <em>Murano PM</em></h2>
-                    <p class="hero-lead">Consulta los entrenamientos del Club Deportivo Murano Puerto Montt por cancha, categoría o profesor.</p>
+                    <p class="hero-lead">Consulta los entrenamientos de Verano 2027 del Club Deportivo Murano Puerto Montt por cancha, categoría o profesor.</p>
                 </div>
                 <div class="hero-meta">
-                    <span class="hero-stat-pill">🏟️ 3 Canchas</span>
-                    <span class="hero-stat-pill">🏐 14 Categorías</span>
+                    <span class="hero-stat-pill">🏟️ Canchas 1 y 3</span>
+                    <span class="hero-stat-pill">🏐 15 Categorías</span>
+                    <span class="hero-stat-pill">☀️ 09:00–22:00</span>
                     <a class="hero-site-link" href="https://muranopm.cl/" target="_blank" rel="noopener">muranopm.cl ↗</a>
                 </div>
             </div>
@@ -136,13 +137,17 @@
             <option value="Viernes">Viernes</option>
         </select>
         <select id="t_start">
-            <option value="16:00">16:00 – 17:30</option>
-            <option value="16:30">16:30 – 17:30 (Minivoley)</option>
-            <option value="17:30" selected>17:30 – 19:00</option>
-            <option value="18:00">18:00 – 19:00 (Minivoley)</option>
-            <option value="19:00">19:00 – 20:30</option>
-            <option value="20:30">20:30 – 22:00</option>
-            <option value="22:00">22:00 – 23:30</option>
+            <option value="09:00|10:30">09:00 – 10:30 (Mañana)</option>
+            <option value="10:30|12:00">10:30 – 12:00 (Mañana)</option>
+            <option value="10:30|11:30">10:30 – 11:30 (Minivóley Verano)</option>
+            <option value="12:00|13:30">12:00 – 13:30 (Mañana)</option>
+            <option value="16:00|17:30">16:00 – 17:30</option>
+            <option value="16:30|17:30">16:30 – 17:30 (Minivoley)</option>
+            <option value="17:30|19:00" selected>17:30 – 19:00</option>
+            <option value="18:00|19:00">18:00 – 19:00 (Minivoley)</option>
+            <option value="19:00|20:30">19:00 – 20:30</option>
+            <option value="20:30|22:00">20:30 – 22:00</option>
+            <option value="22:00|23:30">22:00 – 23:30</option>
         </select>
         <div class="btn-row">
             <button onclick="saveTraining()" style="border-color:var(--success); color:var(--success);">Crear Entrenamiento</button>
@@ -743,6 +748,6 @@
 <script>document.getElementById('current-year').textContent = new Date().getFullYear();</script>
 <script src="protocols.js?v=1.0"></script>
 <script src="finance.js?v=1.0"></script>
-<script src="script.js?v=6.0"></script>
+<script src="script.js?v=7.0"></script>
 </body>
 </html>
