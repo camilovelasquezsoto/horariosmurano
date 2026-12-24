@@ -207,7 +207,10 @@
         <div class="summer-modal-card">
             <div class="summer-modal-head">
                 <strong id="summer-modal-title">Comprobante de Pago</strong>
-                <button type="button" onclick="closeSummerReceiptModal()">✕</button>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <a id="summer-modal-download" class="btn-view-receipt" href="#" download="comprobante.jpg" style="text-decoration:none;">📥 Descargar</a>
+                    <button type="button" onclick="closeSummerReceiptModal()">✕</button>
+                </div>
             </div>
             <div class="summer-modal-body">
                 <img id="summer-modal-img" src="" alt="Comprobante de pago">
@@ -919,6 +922,7 @@
 
 <div class="footer-bottom">
     <p>© <span id="current-year"></span> Club Deportivo Murano Puerto Montt · Todos los derechos reservados.</p>
+    <p id="app-version" style="margin-top:6px; font-size:12px; opacity:0.7; letter-spacing:0.04em;">Versión 1.1</p>
 </div>
 </div>
 </footer>
@@ -960,7 +964,7 @@
 <script>document.getElementById('current-year').textContent = new Date().getFullYear();</script>
 <script src="protocols.js?v=1.0"></script>
 <script src="finance.js?v=1.0"></script>
-<script src="summer.js?v=1.1"></script>
+<script src="summer.js?v=1.2"></script>
 <script src="script.js?v=8.2"></script>
 </body>
 </html>

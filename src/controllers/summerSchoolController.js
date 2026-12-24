@@ -6,8 +6,10 @@
  * exportación de la planilla oficial en formato Excel (.xlsx).
  */
 
+const crypto = require('crypto');
 const xlsx = require('xlsx');
 const pool = require('../config/db');
+const { getSigningSecret } = require('../middleware/auth');
 
 const CYCLE_AMOUNT = 35000;
 const VALID_STATUSES = new Set(['PENDIENTE', 'APROBADA', 'RECHAZADA']);
@@ -78,6 +80,37 @@ function isValidImageDataUrl(dataUrl) {
     if (typeof dataUrl !== 'string' || dataUrl.length > MAX_RECEIPT_CHARS) return false;
     const lower = dataUrl.slice(0, 40).toLowerCase();
     return ALLOWED_IMAGE_PREFIXES.some(prefix => lower.startsWith(prefix));
+}
+
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function signReceiptToken(id) {
+    return crypto
+        .createHmac('sha256', getSigningSecret())
+        .update(`summer-receipt:${String(id)}`)
+        .digest('base64url');
+}
+
+function verifyReceiptToken(id, token) {
+    if (!token || typeof token !== 'string') return false;
+    const expected = signReceiptToken(id);
+    const a = Buffer.from(token);
+    const b = Buffer.from(expected);
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function getRequestBaseUrl(req) {
+    const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
+    const host = String(req.headers['x-forwarded-host'] || req.get('host') || '').split(',')[0].trim();
+    if (!host) return '';
+    return `${proto}://${host}`;
 }
 
 /**
@@ -213,6 +246,78 @@ exports.getReceipt = async (req, res) => {
 };
 
 /**
+ * GET /api/summer-school/registrations/:id/receipt/view?token=... (Enlace firmado desde Excel)
+ */
+exports.viewReceiptPublic = async (req, res) => {
+    const id = req.params.id;
+    const token = req.query.token;
+
+    if (!verifyReceiptToken(id, token)) {
+        return res.status(403).send('<!doctype html><html lang="es"><body style="font-family:system-ui;padding:32px;text-align:center;"><h2>Enlace inválido o no autorizado</h2><p>Vuelve a descargar la planilla Excel desde el panel de administración.</p></body></html>');
+    }
+
+    try {
+        await ensureSummerSchoolSchema();
+        const result = await pool.query(
+            `SELECT id, full_name, rut, amount, status, receipt_filename, receipt_mime, receipt_data,
+                    TO_CHAR(created_at AT TIME ZONE 'America/Santiago', 'YYYY-MM-DD HH24:MI') AS created_local
+             FROM summer_school_registrations WHERE id = $1`,
+            [id]
+        );
+        if (result.rows.length === 0) {
+            return res.status(404).send('<!doctype html><html lang="es"><body style="font-family:system-ui;padding:32px;text-align:center;"><h2>Comprobante no encontrado</h2></body></html>');
+        }
+
+        const r = result.rows[0];
+        const safeFilename = escapeHtml(r.receipt_filename || `comprobante_${r.id}.jpg`);
+        const safeDataUrl = isValidImageDataUrl(r.receipt_data) ? r.receipt_data : '';
+        const amountStr = `$${(Number(r.amount) || CYCLE_AMOUNT).toLocaleString('es-CL')}`;
+
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store');
+        res.send(`<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comprobante #${escapeHtml(r.id)} · ${escapeHtml(r.full_name)}</title>
+<style>
+  body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:#0f172a; color:#f8fafc; min-height:100vh; display:flex; justify-content:center; padding:24px 16px; box-sizing:border-box; }
+  .card { width:100%; max-width:760px; background:#1e293b; border-radius:16px; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,.45); align-self:flex-start; }
+  .head { padding:18px 22px; background:#0b1220; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; border-bottom:1px solid rgba(255,255,255,.08); }
+  .head h1 { margin:0; font-size:18px; }
+  .meta { padding:14px 22px; display:flex; gap:14px; flex-wrap:wrap; font-size:13px; color:#cbd5e1; border-bottom:1px solid rgba(255,255,255,.08); }
+  .pill { background:rgba(255,255,255,.08); padding:4px 10px; border-radius:999px; }
+  .btn { display:inline-block; background:#f59e0b; color:#111827; font-weight:700; text-decoration:none; padding:9px 14px; border-radius:10px; font-size:13px; }
+  .body { padding:20px; text-align:center; background:#0b1220; }
+  .body img { max-width:100%; max-height:78vh; border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,.4); }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="head">
+      <h1>Comprobante #${escapeHtml(r.id)} · ${escapeHtml(r.full_name)}</h1>
+      ${safeDataUrl ? `<a class="btn" href="${safeDataUrl}" download="${safeFilename}">Descargar foto</a>` : ''}
+    </div>
+    <div class="meta">
+      <span class="pill">RUT: <strong>${escapeHtml(r.rut)}</strong></span>
+      <span class="pill">Monto: <strong>${escapeHtml(amountStr)}</strong></span>
+      <span class="pill">Estado: <strong>${escapeHtml(r.status)}</strong></span>
+      <span class="pill">Fecha: <strong>${escapeHtml(r.created_local || '')}</strong></span>
+    </div>
+    <div class="body">
+      ${safeDataUrl ? `<img src="${safeDataUrl}" alt="Comprobante de pago de ${escapeHtml(r.full_name)}">` : '<p>Sin imagen de comprobante disponible.</p>'}
+    </div>
+  </div>
+</body>
+</html>`);
+    } catch (err) {
+        console.error('Error mostrando comprobante público:', err.message);
+        res.status(500).send('<!doctype html><html lang="es"><body style="font-family:system-ui;padding:32px;text-align:center;"><h2>Error al cargar comprobante</h2></body></html>');
+    }
+};
+
+/**
  * PUT /api/summer-school/registrations/:id (Admin)
  */
 exports.updateRegistration = async (req, res) => {
@@ -279,22 +384,33 @@ exports.exportExcel = async (req, res) => {
             ORDER BY created_at DESC, id DESC
         `);
 
-        const sheetRows = result.rows.map(r => ({
-            'N°': r.id,
-            'Nombre Completo': r.full_name,
-            'RUT': r.rut,
-            'Fecha Nacimiento': r.birth_date,
-            'Edad': computeAge(r.birth_date),
-            'Teléfono Jugador': r.phone,
-            'Correo Jugador': r.email,
-            'Teléfono Apoderado': r.guardian_phone || '',
-            'Correo Apoderado': r.guardian_email || '',
-            'Valor Ciclo ($)': Number(r.amount) || CYCLE_AMOUNT,
-            'Estado': r.status,
-            'Archivo Comprobante': r.receipt_filename || 'Adjunto',
-            'Notas': r.notes || '',
-            'Fecha Inscripción': r.created_local || ''
-        }));
+        const baseUrl = getRequestBaseUrl(req);
+        const receiptUrls = [];
+
+        const sheetRows = result.rows.map(r => {
+            const token = signReceiptToken(r.id);
+            const receiptUrl = baseUrl
+                ? `${baseUrl}/api/summer-school/registrations/${r.id}/receipt/view?token=${token}`
+                : '';
+            receiptUrls.push({ url: receiptUrl, name: r.full_name });
+
+            return {
+                'N°': r.id,
+                'Nombre Completo': r.full_name,
+                'RUT': r.rut,
+                'Fecha Nacimiento': r.birth_date,
+                'Edad': computeAge(r.birth_date),
+                'Teléfono Jugador': r.phone,
+                'Correo Jugador': r.email,
+                'Teléfono Apoderado': r.guardian_phone || '',
+                'Correo Apoderado': r.guardian_email || '',
+                'Valor Ciclo ($)': Number(r.amount) || CYCLE_AMOUNT,
+                'Estado': r.status,
+                'Comprobante de Pago': receiptUrl ? 'Ver comprobante' : (r.receipt_filename || 'Adjunto'),
+                'Notas': r.notes || '',
+                'Fecha Inscripción': r.created_local || ''
+            };
+        });
 
         const wb = xlsx.utils.book_new();
         const ws = xlsx.utils.json_to_sheet(sheetRows.length > 0 ? sheetRows : [{
@@ -309,10 +425,22 @@ exports.exportExcel = async (req, res) => {
             'Correo Apoderado': '',
             'Valor Ciclo ($)': '',
             'Estado': '',
-            'Archivo Comprobante': '',
+            'Comprobante de Pago': '',
             'Notas': '',
             'Fecha Inscripción': ''
         }]);
+
+        // Agregar hipervínculo clickeable en la columna L ("Comprobante de Pago")
+        receiptUrls.forEach((item, idx) => {
+            if (!item.url) return;
+            const cellAddr = xlsx.utils.encode_cell({ r: idx + 1, c: 11 });
+            if (ws[cellAddr]) {
+                ws[cellAddr].l = {
+                    Target: item.url,
+                    Tooltip: `Abrir comprobante de ${item.name}`
+                };
+            }
+        });
 
         ws['!cols'] = [
             { wch: 6 },  // N°

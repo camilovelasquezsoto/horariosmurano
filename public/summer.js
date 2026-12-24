@@ -367,8 +367,13 @@ async function viewSummerReceipt(id) {
         const modal = document.getElementById('summer-receipt-modal');
         const title = document.getElementById('summer-modal-title');
         const img = document.getElementById('summer-modal-img');
+        const dl = document.getElementById('summer-modal-download');
         if (title) title.textContent = `Comprobante #${d.id} · ${d.full_name}`;
         if (img) img.src = d.receipt_data;
+        if (dl) {
+            dl.href = d.receipt_data || '#';
+            dl.download = d.receipt_filename || `comprobante_${d.id}.jpg`;
+        }
         if (modal) modal.classList.remove('hidden');
     } catch (err) {
         toast('Error de conexión');

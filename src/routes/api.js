@@ -88,6 +88,7 @@ router.post('/finance/year-plan/apply', requireAdmin, financeController.applyToR
 router.post('/summer-school/register', summerSchoolController.register);
 router.get('/summer-school/registrations', requireAdmin, summerSchoolController.getRegistrations);
 router.get('/summer-school/registrations/:id/receipt', requireAdmin, summerSchoolController.getReceipt);
+router.get('/summer-school/registrations/:id/receipt/view', summerSchoolController.viewReceiptPublic);
 router.put('/summer-school/registrations/:id', requireAdmin, summerSchoolController.updateRegistration);
 router.delete('/summer-school/registrations/:id', requireAdmin, summerSchoolController.deleteRegistration);
 router.get('/summer-school/export', requireAdmin, summerSchoolController.exportExcel);
